@@ -1,11 +1,15 @@
+/* Trang trí giao diện PeRC: màu, font, khoảng cách, kích thước. */
 [hidden] { display: none !important; }      /* thuộc tính hidden luôn thắng các quy tắc display khác */
+/* Bảng màu chung, đổi ở đây là đổi cả app */
 :root {
   --bg: #f4f5f7; --panel: #fff; --line: #e2e5ea; --text: #1d2330; --muted: #6b7383;
   --accent: #1f5fbf; --accent-soft: #e8f0fc; --ok: #1e8e4e; --ok-soft: #e4f4ea;
   --ng: #c0392b; --ng-soft: #fbe9e7; --warn: #b7791f; --side: #18202e;
   font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; color: var(--text);
 }
+/* Đặt lại lề mặc định của trình duyệt */
 * { box-sizing: border-box; }
+/* Bố cục chính: thanh bên + nội dung */
 body { margin: 0; display: grid; grid-template-columns: 220px 1fr; grid-template-rows: 1fr auto;
        height: 100vh; background: var(--bg); }
 
@@ -15,6 +19,7 @@ body { margin: 0; display: grid; grid-template-columns: 220px 1fr; grid-template
 .logo { font-size: 30px; font-weight: 300; color: #fff; letter-spacing: 1px; }
 .logo b { font-weight: 700; color: #6ea8ff; }
 .brand small { display: block; margin-top: 4px; color: #8995a8; line-height: 1.4; }
+/* Menu các bước */
 nav { padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; }
 nav button { all: unset; display: flex; align-items: center; gap: 10px; padding: 10px 12px;
              border-radius: 6px; cursor: pointer; color: #c9d1de; }
@@ -23,6 +28,7 @@ nav button.active { background: #2b3850; color: #fff; }
 nav i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; border: 1px solid #4a5874;
         display: grid; place-items: center; font-size: 12px; }
 nav button.active i { background: #6ea8ff; border-color: #6ea8ff; color: #18202e; font-weight: 700; }
+/* Chấm xanh báo bước đã xong */
 .dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: #3a465c; }
 .dot.on { background: #4cc38a; }
 .model { margin-top: auto; padding: 14px 20px; font-size: 12px; color: #8995a8; border-top: 1px solid #263044;
@@ -30,18 +36,22 @@ nav button.active i { background: #6ea8ff; border-color: #6ea8ff; color: #18202e
 
 /* ----- nội dung ----- */
 main { overflow: auto; padding: 26px 30px 20px; min-width: 0; }
+/* Các trang: chỉ trang active được hiện */
 .page { display: none; }
 .page.active { display: block; }
 header { margin-bottom: 16px; }
 h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
 h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
 header p { margin: 0; color: var(--muted); }
+/* Xếp phần tử theo hàng ngang */
 .row { display: flex; align-items: center; gap: 12px; }
 .grow { flex: 1; }
 .muted { color: var(--muted); }
+/* Khung trắng bo góc */
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px;
         margin-bottom: 14px; }
 
+/* Nút bấm: primary = nút chính, ghost = nút phụ */
 button.primary, button.ghost { border-radius: 6px; padding: 9px 16px; font: inherit; cursor: pointer;
                                border: 1px solid var(--accent); white-space: nowrap; }
 button.primary { background: var(--accent); color: #fff; }
@@ -49,6 +59,7 @@ button.primary:hover { background: #184e9e; }
 button.ghost { background: #fff; color: var(--accent); }
 button:disabled { opacity: .5; cursor: wait; }
 button.link { all: unset; cursor: pointer; color: var(--accent); }
+/* Ô chọn, ô nhập */
 select, input:not([type]) { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px;
                             background: #fff; }
 
@@ -57,16 +68,20 @@ select, input:not([type]) { font: inherit; padding: 7px 10px; border: 1px solid 
 .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
 .stat b { display: block; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stat span { color: var(--muted); font-size: 12px; }
+/* Đạt màu xanh, không đạt màu đỏ */
 .stat.ok b { color: var(--ok); }
 .stat.ng b { color: var(--ng); }
 
+/* Thanh lọc, tìm kiếm */
 .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .toolbar input:not([type]) { width: 220px; }
 
 /* bảng + xem trước */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px; height: calc(100vh - 330px);
+/* Chia đôi: bảng bên trái, bản vẽ bên phải */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; height: calc(100vh - 330px);
          min-height: 320px; }
 .table-wrap { overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+/* Bảng kết quả */
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th { position: sticky; top: 0; background: #f7f8fa; text-align: left; font-weight: 600; font-size: 12px;
      color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); z-index: 1; }
@@ -74,10 +89,17 @@ th small { font-weight: 400; }
 td { padding: 7px 10px; border-bottom: 1px solid #eef0f3; white-space: nowrap; }
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: #f5f8fd; }
+/* Dòng đang chọn */
 tbody tr.sel { background: var(--accent-soft); }
-td.bars span { display: inline-block; min-width: 96px; padding-right: 10px; }
-td.bars span + span { border-left: 1px solid #e2e5ea; padding-left: 10px; }
+/* Thép 3 vùng xếp dọc trong 1 ô (trái / giữa / phải) cho bảng gọn, không bị tràn ngang */
+td.bars { font-size: 12.5px; line-height: 1.45; padding-top: 5px; padding-bottom: 5px; }
+td.bars span { display: block; }
+td.bars span::before { display: inline-block; width: 30px; color: var(--muted); font-size: 11px; }
+td.bars span:nth-child(1)::before { content: "Trái"; }
+td.bars span:nth-child(2)::before { content: "Giữa"; }
+td.bars span:nth-child(3)::before { content: "Phải"; }
 td.bars span:nth-child(2) { color: var(--accent); }
+/* Thanh hệ số sử dụng, đỏ khi vượt 1 */
 .util { display: flex; align-items: center; gap: 6px; }
 .util .bar { width: 60px; height: 6px; border-radius: 3px; background: #edf0f4; overflow: hidden; }
 .util .bar i { display: block; height: 100%; background: var(--ok); }
@@ -86,6 +108,7 @@ td.bars span:nth-child(2) { color: var(--accent); }
 .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: var(--ng-soft);
        color: var(--ng); }
 
+/* Khung xem bản vẽ */
 .preview { background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: auto; padding: 12px;
            display: flex; flex-direction: column; gap: 8px; }
 .preview .empty { margin: auto; color: var(--muted); }
@@ -105,6 +128,7 @@ table.qty td, table.qty th { text-align: right; }
 table.qty td:first-child, table.qty th:first-child { text-align: left; }
 table.qty tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
 table.qty tbody tr { cursor: default; }
+/* Biểu đồ cột khối lượng theo tầng */
 .chart { display: flex; flex-direction: column; gap: 3px; }
 .chart .r { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 10px; align-items: center; font-size: 12px; }
 .chart .b { height: 12px; border-radius: 2px; background: #7aa7e8; position: relative; }
@@ -116,22 +140,26 @@ table.qty tbody tr { cursor: default; }
 /* thanh tác vụ */
 footer { grid-column: 2; background: #fff; border-top: 1px solid var(--line); }
 .job-head { display: flex; align-items: center; gap: 10px; padding: 9px 30px; }
+/* Vòng quay khi đang chạy */
 .spin { width: 12px; height: 12px; border-radius: 50%; background: #c8ced8; }
 footer.running .spin { background: none; border: 2px solid var(--accent); border-right-color: transparent;
                        animation: rot .8s linear infinite; }
 footer.done .spin { background: var(--ok); }
 footer.error .spin { background: var(--ng); }
 @keyframes rot { to { transform: rotate(360deg); } }
+/* Ô nhật ký, bấm để mở rộng */
 #job-log { display: none; margin: 0; max-height: 200px; overflow: auto; padding: 8px 30px 12px; background: #11161f;
            color: #cfd6e2; font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; }
 footer.open #job-log { display: block; }
 
+/* Cửa sổ phóng to bản vẽ */
 #modal { display: none; position: fixed; inset: 0; background: rgba(15, 20, 30, .6); z-index: 9; }
 #modal.on { display: grid; place-items: center; }
 .modal-body { background: #fff; width: 92vw; height: 90vh; border-radius: 8px; overflow: auto; position: relative; padding: 20px; }
 .modal-body img { width: 100%; }
 .close { position: sticky; top: 0; float: right; border: 0; background: #eef0f3; border-radius: 50%; width: 32px; height: 32px;
          cursor: pointer; font-size: 16px; }
+/* Thông báo nhỏ, đỏ khi lỗi */
 #toast { position: fixed; right: 24px; bottom: 70px; background: #1d2330; color: #fff; padding: 10px 16px;
          border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 420px; }
 #toast.on { opacity: 1; }
@@ -139,6 +167,7 @@ footer.open #job-log { display: block; }
 
 /* dự án */
 .nav-project { margin: 2px 12px 10px 44px; font-size: 12px; color: #6ea8ff; overflow-wrap: anywhere; }
+/* Thẻ từng dự án */
 .projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
 .proj { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px;
         display: flex; flex-direction: column; gap: 8px; }
@@ -146,6 +175,7 @@ footer.open #job-log { display: block; }
 .proj h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
 .proj .badge { font-size: 11px; font-weight: 600; background: var(--accent); color: #fff; padding: 1px 8px; border-radius: 10px; }
 .proj .meta { color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+/* Các bước đã chạy của dự án */
 .steps { display: flex; flex-wrap: wrap; gap: 5px; }
 .steps span { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #eef0f3; color: var(--muted); }
 .steps span.ok { background: var(--ok-soft); color: var(--ok); }
@@ -179,6 +209,7 @@ nav button.nav-sub { margin-top: 0; font-size: 13px; color: #9aa6ba; }
 nav button.nav-sub:first-of-type { margin-top: 14px; border-top: 1px solid #263044; border-radius: 0; padding-top: 14px; }
 .acct { padding: 12px 20px; border-top: 1px solid #263044; font-size: 12px; }
 .acct-mail { color: #fff; overflow-wrap: anywhere; margin-bottom: 6px; }
+/* Thanh điểm còn lại */
 .credit { height: 6px; border-radius: 3px; background: #2b3850; overflow: hidden; }
 .credit i { display: block; height: 100%; background: #4cc38a; }
 .acct-txt { margin-top: 5px; color: #8995a8; }
@@ -186,6 +217,7 @@ nav button.nav-sub:first-of-type { margin-top: 14px; border-top: 1px solid #2630
 .terms { font-size: 13px; line-height: 1.6; color: #3a4252; max-height: 260px; overflow: auto; }
 .terms ol { margin: 0; padding-left: 18px; }
 button.del { border-color: var(--ng); color: var(--ng); }
+/* Màn hình đăng nhập phủ toàn app */
 #login { position: fixed; inset: 0; z-index: 20; background: linear-gradient(135deg, #18202e, #23314a); display: grid; place-items: center; }
 #login[hidden] { display: none; }
 .login-box { background: #fff; border-radius: 12px; padding: 34px 38px; width: 440px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.35); }

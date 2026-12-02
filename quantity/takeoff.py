@@ -1,3 +1,4 @@
+# Bóc khối lượng bê tông, ván khuôn, cốt thép.
 """Bóc tách khối lượng bê tông, ván khuôn, cốt thép cho dầm, cột, sàn, vách.
 
 Quy tắc đo bóc (đơn giản hóa, ghi rõ để giải trình):
@@ -20,10 +21,12 @@ from core.column_section import bar_positions
 LAP = 40   # nối chồng thép dọc cột (theo d)
 
 
+# Nhóm đường kính: ≤10, ≤18, >18
 def group_of(d):
     return "d≤10" if d <= 10 else ("d≤18" if d <= 18 else "d>18")
 
 
+# Thép lưới sàn/vách trên 1 m²
 def mesh_kg_m2(d, s, layers, dirs=2, extra=1.10):
     """Lưới thép: số lớp × số phương × (1000/s thanh mỗi m) × kg/m; +10% nối, móc."""
     return layers * dirs * (1000 / s) * unit_weight(d) * extra
@@ -36,17 +39,21 @@ DEFAULTS = {
 }
 
 
+# Sổ ghi khối lượng
 class Book:
     """Sổ khối lượng: (tầng, cấu kiện) -> bê tông, ván khuôn, thép theo nhóm + dòng diễn giải."""
+    # Tạo sổ rỗng
     def __init__(self):
         self.q = defaultdict(lambda: {"concrete": 0.0, "formwork": 0.0,
                                       "steel": defaultdict(float), "notes": [], "details": []})
 
+    # Ghi 1 dòng diễn giải vào sổ
     def detail(self, story, elem, work, text, value, group=None):
         """Dòng diễn giải: work = concrete | formwork | steel (group = nhóm đường kính), value theo đơn vị
         của công tác (m³, m², kg)."""
         self.q[(story, elem)]["details"].append({"work": work, "group": group, "text": text, "value": value})
 
+    # Cộng khối lượng vào sổ
     def add(self, story, elem, concrete=0.0, formwork=0.0, steel=None, note=None):
         r = self.q[(story, elem)]
         r["concrete"] += concrete
@@ -56,6 +63,7 @@ class Book:
         if note:
             r["notes"].append(note)
 
+    # Xuất sổ thành danh sách dòng
     def rows(self):
         out = []
         for (story, elem), r in self.q.items():
@@ -65,6 +73,7 @@ class Book:
         return out
 
 
+# Chiều dày sàn phổ biến nhất của mỗi tầng
 def slab_thickness_by_story(p):
     """Chiều dày sàn phổ biến nhất mỗi tầng (bỏ ô sàn diện tích 0 hoặc dày 0)."""
     t = {}
@@ -76,6 +85,7 @@ def slab_thickness_by_story(p):
     return t
 
 
+# Gom các phần tử theo một khóa
 def _group(items, key):
     g = defaultdict(list)
     for it in items:
@@ -86,6 +96,7 @@ def _group(items, key):
 COL_HOOK = 12     # móc thép cột ở chân móng / đỉnh mái (theo d) – khớp bản vẽ mặt cắt dọc cột
 
 
+# Thép 1 cột 1 tầng
 def column_items(r, s, first_story, cover_col=30, top_story=False):
     """Thép của 1 cột 1 tầng, dùng CHUNG cho bóc khối lượng và bảng thống kê trên bản vẽ:
     [{"mark", "kind", "d", "n", "length" (mm), "shape"}].
@@ -125,11 +136,13 @@ def column_items(r, s, first_story, cover_col=30, top_story=False):
     return items
 
 
+# Bóc khối lượng toàn công trình
 def takeoff(p, beams_res, cols_res, supports, opt=DEFAULTS, cover_col=30):
     fs, asec = p["frame_sections"], p["area_sections"]
     t_slab = slab_thickness_by_story(p)
     book = Book()
 
+    # Viết diễn giải phần cốt thép
     def steel_lines(story, elem, who, parts):
         """parts: {(nhóm, loại thép): kg} -> diễn giải cốt thép."""
         import re

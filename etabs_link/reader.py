@@ -1,8 +1,10 @@
+# Đọc tầng, trục, vật liệu, cấu kiện và nội lực từ ETABS.
 """Đọc dữ liệu công trình từ ETABS. Đơn vị đầu vào: N, mm. Đơn vị lưu: kN, kN.m, mm."""
 from .tables import read_table, to_float
 
 
 # ----------------------------------------------------------------- tầng, vật liệu, tiết diện
+# Đọc tầng: tên, chiều cao, cao độ
 def read_stories(model):
     """Bảng xếp từ trên xuống -> đảo lại, cộng dồn chiều cao để ra cao độ (giả thiết đáy = 0)."""
     rows = read_table(model, "Story Definitions")
@@ -14,6 +16,7 @@ def read_stories(model):
     return stories
 
 
+# Đọc lưới trục
 def read_grids(model):
     """Lưới trục: [{"id": "A", "axis": "X" | "Y", "coord": mm}]. Không đọc được thì trả về [] (app tự suy trục từ cột)."""
     try:
@@ -37,11 +40,13 @@ def read_grids(model):
     return out
 
 
+# Đọc vật liệu bê tông
 def read_materials(model):
     return {r["Material"]: {"fc": to_float(r["Fc"])}
             for r in read_table(model, "Material Properties - Concrete Data")}
 
 
+# Đọc tiết diện dầm/cột chữ nhật
 def read_frame_sections(model):
     """Tiết diện chữ nhật. t3 = chiều cao h, t2 = bề rộng b."""
     out = {}
@@ -52,6 +57,7 @@ def read_frame_sections(model):
     return out
 
 
+# Đọc tiết diện sàn/vách
 def read_area_sections(model):
     out = {}
     for r in read_table(model, "Area Section Property Definitions - Summary"):
@@ -60,12 +66,14 @@ def read_area_sections(model):
     return out
 
 
+# Đọc tọa độ nút
 def read_points(model):
     return {r["UniqueName"]: (to_float(r["X"]), to_float(r["Y"]), to_float(r["Z"]))
             for r in read_table(model, "Point Object Connectivity")}
 
 
 # ----------------------------------------------------------------- dầm, cột
+# Đọc dầm và cột
 def read_frames(model, sections, points):
     """Trả về (beams, columns) – chỉ lấy cấu kiện bê tông chữ nhật, báo số cấu kiện bị bỏ qua."""
     assign = {r["UniqueName"]: r for r in read_table(model, "Frame Assignments - Section Properties")}
@@ -90,6 +98,7 @@ def read_frames(model, sections, points):
 
 
 # ----------------------------------------------------------------- sàn, vách
+# Đọc sàn và vách
 def read_areas(model, area_sections, points):
     assign = {r["UniqueName"]: r for r in read_table(model, "Area Assignments - Section Properties")}
     result = {"slab": [], "wall": []}
@@ -109,6 +118,7 @@ def read_areas(model, area_sections, points):
 
 
 # ----------------------------------------------------------------- nội lực
+# Lấy tên các tổ hợp
 def list_combos(model):
     res = model.RespCombo.GetNameList(0, [])
     names = [x for x in res if isinstance(x, (list, tuple))]
@@ -119,6 +129,7 @@ COMBO_TYPES = {0: "Cộng tuyến tính", 1: "Bao (Envelope)", 2: "Cộng trị 
 AUTO_PREFIX = ("DCON", "DSTL", "DWAL", "DSLB", "DCMP", "UDCON", "UDSTL")   # tổ hợp ETABS tự sinh cho thiết kế
 
 
+# Phân loại tổ hợp, tick sẵn
 def combo_info(model):
     """Danh sách tổ hợp kèm loại. Mặc định chọn: tổ hợp người dùng tự đặt, không phải tổ hợp bao
     (bao chỉ là lấy max/min của các tổ hợp khác -> thừa) và không phải tổ hợp ETABS tự sinh."""
@@ -138,11 +149,13 @@ def combo_info(model):
     return out
 
 
+# Hàm cũ, không còn dùng
 def zone_of(station, L):
     r = station / L if L else 0.5
     return "L" if r <= 0.25 else ("R" if r >= 0.75 else "M")
 
 
+# Nội suy M, V tại 1 điểm
 def _interp(pts, x):
     """Nội suy tuyến tính (M, V) tại tọa độ x trên dãy điểm (station, M, V) đã sắp xếp."""
     for (s0, m0, v0), (s1, m1, v1) in zip(pts, pts[1:]):
@@ -152,6 +165,7 @@ def _interp(pts, x):
     return None
 
 
+# Lấy nội lực tại mép gối, chia 3 vùng
 def face_samples(pts, L, fL, fR):
     """Các điểm dùng để thiết kế: nội lực TẠI MÉP GỐI (nội suy) và mọi điểm giữa 2 mép gối.
     Phần dầm nằm trong cột/vách không cần thiết kế theo mômen ở tim gối (thiên về lãng phí).
@@ -174,6 +188,7 @@ def face_samples(pts, L, fL, fR):
     return res
 
 
+# Đọc nội lực dầm
 def read_beam_forces(model, beams, combos, faces=None):
     """Đọc TỪNG tổ hợp, chỉ giữ giá trị bao theo vùng -> tiết kiệm bộ nhớ.
     faces = {id dầm: (nửa bề rộng gối trái, nửa bề rộng gối phải)} -> lấy nội lực tại mép gối.
@@ -205,6 +220,7 @@ def read_beam_forces(model, beams, combos, faces=None):
         print(f"  dầm: {combo} ({k}/{len(combos)}) – {len(rows)} dòng")
 
 
+# Đọc nội lực cột
 def read_column_forces(model, columns, combos):
     """Cột: giữ đủ mọi dòng (cặp N–M phải đi cùng nhau). P < 0 là nén."""
     by_id = {c["id"]: c for c in columns}

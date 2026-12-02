@@ -1,3 +1,4 @@
+# Vẽ mặt dọc cột theo tầng.
 """Mặt cắt dọc 1 trục cột qua mọi tầng + mặt cắt ngang từng đoạn + mặt cắt tại vùng nối khi đổi tiết diện.
 
 Quy tắc cấu tạo dùng ở đây (đều là hằng số, sửa được):
@@ -30,6 +31,7 @@ TOP_STUB = 300      # mỗi bản vẽ chỉ 1 tầng: phía trên chừa 300 mm
 LOW_STUB = 150      # phía dưới cắt dưới đáy dầm tầng dưới 150 mm
 
 
+# Vẽ nút cột – dầm – sàn
 def draw_node(D, z, b_low, b_up, hb, t, side):
     """Nút cột – dầm ở cao độ mặt sàn z (giống cách vẽ gối ở mặt cắt dọc dầm):
     mặt cột chạy liên tục (vẽ riêng), dầm + sàn là đoạn cụt 2 bên dừng ở mặt cột, đầu ngoài có nét cắt.
@@ -48,10 +50,12 @@ def draw_node(D, z, b_low, b_up, hb, t, side):
             D.line(xf, z, xu, z)                             # bậc thu tiết diện / đỉnh cột mái
 
 
+# Làm tròn lên 50 mm
 def ceil50(x):
     return math.ceil(x / 50) * 50
 
 
+# Xếp các đoạn cột từ dưới lên
 def column_stack(project, cols_res, label):
     """Các đoạn cột cùng tên, xếp từ dưới lên, kèm chiều cao dầm lớn nhất và chiều dày sàn ở đỉnh mỗi đoạn."""
     from quantity.takeoff import slab_thickness_by_story
@@ -89,12 +93,14 @@ def column_stack(project, cols_res, label):
     return segs
 
 
+# Hai tầng có giống nhau không
 def _same(a, b):
     la, lb = a["res"]["layout"], b["res"]["layout"]
     return (a["res"]["section"], la["d"], la["nb"], la["nh"], la["tie"]) == \
            (b["res"]["section"], lb["d"], lb["nb"], lb["nh"], lb["tie"])
 
 
+# Gộp các tầng giống hệt nhau
 def group_segments(segs):
     """Gộp các tầng liền nhau giống hệt tiết diện + bố trí thép -> 1 mặt cắt ngang."""
     groups = []
@@ -106,6 +112,7 @@ def group_segments(segs):
     return groups
 
 
+# Thông tin nút giữa 2 tầng
 def joints(segs):
     """Thông tin mỗi nút giữa đoạn i và i+1."""
     out = []
@@ -119,6 +126,7 @@ def joints(segs):
     return out
 
 
+# Vẽ mặt dọc cột
 def column_elevation(project, cols_res, label, scale=50, sec_scale=20, story_from=None, story_to=None):
     """story_from / story_to: chỉ vẽ một khoảng tầng (tên tầng), mặc định cả trục cột."""
     full = column_stack(project, cols_res, label)
@@ -424,6 +432,7 @@ def column_elevation(project, cols_res, label, scale=50, sec_scale=20, story_fro
     return D
 
 
+# Mặt cắt chân cột
 def joint_section(lo, up, j, scale, title=None, tie_txt=None):
     """Mặt cắt chân cột (vùng nối chồng): chỉ thể hiện tiết diện và thép của CHÍNH cột tầng này
     (thép tầng dưới đã thể hiện ở mặt cắt dọc), đai ghi theo bước trong vùng nối."""
@@ -442,6 +451,7 @@ def joint_section(lo, up, j, scale, title=None, tie_txt=None):
     return D
 
 
+# 3 mặt cắt ngang của 1 tầng
 def story_sections(full, JF, gi, scale):
     """3 mặt cắt ngang của 1 tầng, xếp từ trên xuống: 3-3 đầu cột, 2-2 giữa cột, 1-1 chân cột."""
     from .sections import column_sheet
@@ -468,6 +478,7 @@ def story_sections(full, JF, gi, scale):
     return out
 
 
+# Mỗi tầng 1 bản vẽ cột
 def column_story_sheets(project, cols_res, label, story_from=None, story_to=None, per_row=3, scale=25, sec_scale=20):
     """Mỗi tầng 1 bản vẽ (mặt cắt dọc đoạn cột tầng đó + mặt cắt ngang + vùng nối), xếp lưới từ tầng trên xuống."""
     from .sections import combine
@@ -486,6 +497,7 @@ def column_story_sheets(project, cols_res, label, story_from=None, story_to=None
     return combine(sheets, scale, per_row=per_row)
 
 
+# Những tầng có cột này
 def column_stories(project, cols_res, label):
     """Tên các tầng có cột này, từ dưới lên."""
     return [s["res"]["story"] for s in column_stack(project, cols_res, label)]

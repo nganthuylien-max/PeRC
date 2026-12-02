@@ -1,3 +1,4 @@
+# Bảng vật liệu theo TCVN 5574:2018 (Rb, Rbt, Rs...), tính ξR, αR.
 """Vật liệu theo TCVN 5574:2018. Đơn vị: MPa (N/mm2)."""
 import math
 import re
@@ -22,14 +23,17 @@ ES = 200000.0    # mô đun đàn hồi thép (MPa)
 EPS_B2 = 0.0035  # biến dạng nén cực hạn của bê tông
 
 
+# Diện tích 1 thanh thép
 def bar_area(d):
     """Diện tích 1 thanh thép đường kính d (mm2)."""
     return math.pi * d * d / 4
 
 
+# Cấp bê tông và Rb, Rbt, Eb
 class Concrete:
     """Cấp bê tông lấy từ tên vật liệu ETABS (B30, "BT B30"...). Tên không có cấp B thì suy từ fc' (MPa)
     mà ETABS lưu: B ≈ fc'/0,78 (fc' mẫu trụ ≈ 0,78 cường độ mẫu lập phương), lấy cấp có sẵn gần nhất."""
+    # Xác định cấp bê tông
     def __init__(self, name, gamma_b1=1.0, fc=None):
         m = re.search(r"B\s*(\d+(?:[.,]5)?)", name.upper())
         if m and f"B{m.group(1)}" in CONCRETE:
@@ -48,18 +52,22 @@ class Concrete:
         self.Eb = Eb
 
 
+# Cường độ thép theo mác
 class Steel:
+    # Tra Rs, Rsc, Rsw
     def __init__(self, grade):
         self.grade = grade
         self.Rs, self.Rsc, self.Rsw = STEEL[grade]
         self.Es = ES
 
+    # ξR: chiều cao vùng nén giới hạn
     @property
     def xi_R(self):
         """ξR = 0.8 / (1 + εs,el/εb2)"""
         eps_el = self.Rs / self.Es
         return 0.8 / (1 + eps_el / EPS_B2)
 
+    # αR: vượt thì đặt cốt kép
     @property
     def alpha_R(self):
         return self.xi_R * (1 - 0.5 * self.xi_R)

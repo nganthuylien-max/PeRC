@@ -1,3 +1,4 @@
+# Bước 0: đọc danh sách tổ hợp từ ETABS.
 """Đọc danh sách tổ hợp tải trọng từ ETABS -> combos_available.json (dùng cho bước chọn tổ hợp trong app).
    python list_combos.py"""
 import json

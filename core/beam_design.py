@@ -1,3 +1,4 @@
+# Thiết kế 1 dầm: tính thép -> chọn thép -> chọn đai -> kiểm tra lại.
 """Thiết kế 1 dầm: uốn 3 vùng × 2 thớ + cắt + cấu tạo."""
 from .beam_flexure import required_As, capacity, MU_MIN
 from .beam_shear import choose_stirrups, shear_check
@@ -6,6 +7,7 @@ from .beam_layout import choose_face, place_face, ZONES
 ZONE_NAME = {"L": "Gối trái", "M": "Giữa nhịp", "R": "Gối phải"}
 
 
+# Thiết kế 1 dầm (vòng lặp)
 def design_beam(beam, sec, conc, steel, steel_w, cover=25):
     b, h, L, env = sec["b"], sec["h"], beam["L"], beam["env"]
     ds = 8
@@ -80,6 +82,7 @@ def design_beam(beam, sec, conc, steel, steel_w, cover=25):
     return {"layout": layout, "checks": checks, "util": util, "ok": ok, "warnings": warnings}
 
 
+# Viết thép thành chữ, vd '2Ø20 + 3Ø22'
 def bars_text(layout, face, z):
     """'2Ø20 + 3Ø22' cho 1 thớ, 1 vùng."""
     n, d = layout[face]["cont"]

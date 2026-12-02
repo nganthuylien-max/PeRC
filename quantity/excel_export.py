@@ -1,3 +1,4 @@
+# Ghi khối lượng ra file Excel.
 """Xuất bảng khối lượng ra Excel (3 sheet).
 
     "Tong hop"  : tổng theo cấu kiện (Cột, Dầm, Sàn, Vách) – công thức SUMIFS lấy từ sheet "Theo tang"
@@ -17,6 +18,7 @@ HEAD = PatternFill("solid", fgColor="D9E1F2")
 TOTAL = PatternFill("solid", fgColor="F2F2F2")
 
 
+# Ghi 1 ô Excel
 def _cell(ws, r, c, v, bold=False, fmt=None, fill=None, wrap=False, align=None, italic=False):
     x = ws.cell(r, c, v)
     x.font = Font(name=FONT, bold=bold, italic=italic)
@@ -29,6 +31,7 @@ def _cell(ws, r, c, v, bold=False, fmt=None, fill=None, wrap=False, align=None, 
     return x
 
 
+# Tiêu đề sheet
 def _title(ws, text, sub):
     ws["A1"] = text
     ws["A1"].font = Font(name=FONT, bold=True, size=13)
@@ -36,6 +39,7 @@ def _title(ws, text, sub):
     ws["A2"].font = Font(name=FONT, italic=True)
 
 
+# Sheet Theo tầng
 def _sheet_story(wb, rows, story_order):
     ws = wb.create_sheet("Theo tang")
     _title(ws, "KHỐI LƯỢNG THEO TẦNG", "Bê tông m³ · ván khuôn m² · cốt thép kg")
@@ -66,6 +70,7 @@ def _sheet_story(wb, rows, story_order):
     return last
 
 
+# Sheet Tổng hợp
 def _sheet_summary(wb, last):
     ws = wb.active
     ws.title = "Tong hop"
@@ -100,6 +105,7 @@ def _sheet_summary(wb, last):
         ws.column_dimensions[col].width = w
 
 
+# Sheet Diễn giải
 def _sheet_notes(wb, rows, story_order):
     """Diễn giải theo kiểu Eta: mỗi tầng -> mỗi công tác -> các dòng diễn giải. Có bộ lọc theo tầng."""
     from .report import work_items
@@ -128,6 +134,7 @@ def _sheet_notes(wb, rows, story_order):
     ws.freeze_panes = "A5"
 
 
+# Sheet Tiên lượng
 def _sheet_tienluong(wb, rows, story_order, last, project_name):
     """Bảng tiên lượng kiểu Eta, chọn tầng ở ô C3 (danh sách thả xuống); khối lượng = SUMIFS từ 'Theo tang'."""
     from openpyxl.worksheet.datavalidation import DataValidation
@@ -176,6 +183,7 @@ def _sheet_tienluong(wb, rows, story_order, last, project_name):
     ws.freeze_panes = "A6"
 
 
+# Ghi file Excel khối lượng
 def write_quantity_excel(rows, project, path):
     import os
     story_order = {s["name"]: i for i, s in enumerate(project["stories"])}

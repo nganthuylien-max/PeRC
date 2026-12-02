@@ -1,8 +1,10 @@
+# Tính cốt đai dầm chịu cắt.
 """Tính cốt đai chịu cắt – TCVN 5574:2018 mục 8.1.3. Q (kN), kích thước (mm)."""
 import math
 from .materials import bar_area
 
 
+# Kiểm tra cắt 1 cách đặt đai
 def shear_check(Q_kN, b, h0, conc, steel_w, d_sw, legs, s):
     """Kiểm tra 1 bố trí đai: đường kính d_sw, số nhánh legs, bước s."""
     Q = abs(Q_kN) * 1e3                       # kN -> N
@@ -35,6 +37,7 @@ def shear_check(Q_kN, b, h0, conc, steel_w, d_sw, legs, s):
 MARGIN = 0.97        # chọn đai chừa 3% dự phòng: h0 thực tế tính lại sau khi xếp thép có thể nhỏ hơn h0 giả thiết
 
 
+# Chọn đai dầm
 def choose_stirrups(V_end, V_mid, b, h, h0, conc, steel_w, d_main):
     """Chọn đai dầm theo TCVN 5574:2018: đường kính nhỏ nhất, bước lớn nhất mà vẫn đạt cắt (8.1.3).
     - 10.3.4.2: đường kính ≥ 6 mm (≥ 8 mm với B70–B100).

@@ -1,3 +1,4 @@
+# 'Tờ giấy ảo' để vẽ: đường, chữ, kích thước, ký hiệu.
 """Mô hình bản vẽ 2D độc lập định dạng: tọa độ mm thật, trục y hướng lên.
 Một Drawing chứa các đối tượng đơn giản (đường, polyline, đường tròn, chữ, đường kích thước)
 -> xuất ra SVG (xem trong app) và DXF (AutoCAD).
@@ -17,6 +18,7 @@ LAYERS = {
 BULGE_90 = math.tan(math.pi / 8)        # bulge của cung 90 độ
 
 
+# 'Story12' -> 'Tầng 12'
 def story_vn(name):
     """'Story12' -> 'Tầng 12' (tên tầng tiếng Việt trên bản vẽ); tên khác giữ nguyên."""
     import re
@@ -24,41 +26,51 @@ def story_vn(name):
     return f"Tầng {m.group(1)}" if m else str(name)
 
 
+# Tờ giấy ảo
 class Drawing:
+    # Tạo tờ giấy rỗng
     def __init__(self, scale=10.0):
         self.S = scale
         self.ents = []
 
     # ---------------------------------------------------------------- đối tượng cơ bản
+    # Vẽ đoạn thẳng
     def line(self, x1, y1, x2, y2, layer="BETONG"):
         self.ents.append({"t": "line", "p": [(x1, y1), (x2, y2)], "layer": layer})
 
+    # Vẽ đường đa tuyến
     def pline(self, pts, closed=False, layer="BETONG", bulges=None):
         self.ents.append({"t": "pline", "p": list(pts), "closed": closed, "layer": layer,
                           "b": list(bulges) if bulges else [0.0] * len(pts)})
 
+    # Vẽ hình chữ nhật
     def rect(self, x, y, w, h, layer="BETONG"):
         self.pline([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], True, layer)
 
+    # Vẽ đường tròn (thanh thép)
     def circle(self, cx, cy, r, layer="THEP", filled=False):
         self.ents.append({"t": "circle", "c": (cx, cy), "r": r, "layer": layer, "fill": filled})
 
+    # Viết chữ
     def text(self, x, y, s, h=2.5, layer="TEXT", ha="left", va="bottom", rot=0.0):
         """h = chiều cao chữ, mm giấy."""
         self.ents.append({"t": "text", "p": (x, y), "s": s, "h": h * self.S, "layer": layer,
                           "ha": ha, "va": va, "rot": rot})
 
+    # Vẽ đường kích thước giữa 2 điểm
     def dim(self, p1, p2, base, vertical=False, flip=False):
         """Đường kích thước giữa 2 điểm; base = 1 điểm nằm trên đường kích thước.
         flip=True: đặt chữ ở phía bên kia đường kích thước (tránh đè chữ khi đoạn quá ngắn)."""
         self.ents.append({"t": "dim", "p1": p1, "p2": p2, "base": base, "vertical": vertical,
                           "flip": flip, "S": self.S, "layer": "DIM"})
 
+    # Kích thước có quá ngắn không
     def _short(self, span):
         """Đoạn kích thước quá ngắn so với chữ số của nó?"""
         return abs(span) < len(f"{abs(span):.0f}") * 2.2 * self.S * 0.62 + 1.5 * self.S
 
     # ---------------------------------------------------------------- tiện ích
+    # Chuỗi kích thước nằm ngang
     def dim_chain_h(self, xs, y_feat, y_dim):
         """Chuỗi kích thước ngang qua các điểm xs."""
         k = 0
@@ -68,6 +80,7 @@ class Drawing:
                 self.dim((a, y_feat), (b, y_feat), (a, y_dim), flip=short and k % 2 == 1)
                 k = k + 1 if short else 0
 
+    # Chuỗi kích thước đứng
     def dim_chain_v(self, ys, x_feat, x_dim):
         k = 0
         for a, b in zip(ys, ys[1:]):
@@ -76,12 +89,14 @@ class Drawing:
                 self.dim((x_feat, a), (x_feat, b), (x_dim, a), vertical=True, flip=short and k % 2 == 1)
                 k = k + 1 if short else 0
 
+    # Vòng tròn đánh số hiệu thép
     def bubble(self, x, y, mark):
         r = 2.6 * self.S
         self.circle(x, y, r, "TAG")
         self.text(x, y, str(mark), 2.5, "TAG", "center", "middle")
         return r
 
+    # Ghi chú thép kiểu bong bóng số hiệu
     def tag(self, x, y, mark, label, targets):
         """Bong bóng số hiệu + ghi chú, đường dẫn tới từng thanh. targets = [(x, y, r)]."""
         S = self.S
@@ -93,6 +108,7 @@ class Drawing:
                       tx - tr * math.cos(ang), ty - tr * math.sin(ang), "TAG")
             self.circle(tx - tr * math.cos(ang), ty - tr * math.sin(ang), 0.45 * S, "TAG", True)
 
+    # Ghi chú thép kiểu bản vẽ thi công
     def tag2(self, x, y, label, mark, targets, side="right"):
         """Ghi chú thép kiểu bản vẽ thi công: chữ nằm trên gạch ngang, số hiệu khoanh tròn ở cuối gạch.
         Đường dẫn GẤP KHÚC VUÔNG GÓC: từ thanh thép đi thẳng đứng tới cao độ gạch ngang rồi đi ngang tới gạch.
@@ -117,6 +133,7 @@ class Drawing:
             else:
                 self.line(x, y, tx, ty, "TAG")
 
+    # Ký hiệu cao độ
     def level(self, x, y, z_m, label=None, side=1, length=18):
         """Ký hiệu cao độ kiểu bản vẽ thi công: tam giác chỉ xuống mặt cao độ, gạch ngang,
         tên tầng phía trên gạch, cao độ (m) phía dưới gạch. (x, y) = điểm trên mặt cao độ."""
@@ -131,12 +148,14 @@ class Drawing:
             self.text(xt, y + 0.6 * S, label, 2.5, "TEXT", ha, "bottom")
         self.text(xt, y - 0.6 * S, f"{z_m:+.3f}" if z_m else "±0.000", 2.5, "TEXT", ha, "top")
 
+    # Bong bóng tên trục
     def bubble_axis(self, x, y, name):
         """Bong bóng tên trục ở đầu đường trục (đường tròn đường kính 8 mm giấy)."""
         r = 4.0 * self.S
         self.circle(x, y - r, r, "TEXT")
         self.text(x, y - r, str(name), 3.5, "TEXT", "center", "middle")
 
+    # Ký hiệu vị trí mặt cắt
     def cut_mark(self, x, y, no, vertical=True, text_side=1):
         """Ký hiệu vị trí mặt cắt kiểu bản vẽ thi công: vạch đậm ngắn + số mặt cắt.
         vertical=True: vạch đứng (cắt dầm); False: vạch ngang (cắt cột). (x, y) = tâm vạch."""
@@ -155,6 +174,7 @@ class Drawing:
             self.text(x + text_side * (L / 2 + 1.0 * S), y, str(no), 3.0, "TITLE",
                       "left" if text_side > 0 else "right", "middle")
 
+    # Tiêu đề cấu kiện
     def title(self, x, y, txt, sub=None):
         S = self.S
         self.text(x, y, txt, 4.0, "TITLE", "center", "bottom")
@@ -164,6 +184,7 @@ class Drawing:
         if sub:
             self.text(x, y - 3.2 * S, sub, 2.5, "TEXT", "center", "top")
 
+    # Nét cắt zig-zag
     def break_line(self, x1, y1, x2, y2, layer="BETONG"):
         """Nét cắt (đường gãy zig-zag "tia sét") từ (x1, y1) tới (x2, y2), thò ra 2 đầu mỗi bên 2 mm giấy."""
         S = self.S
@@ -178,6 +199,7 @@ class Drawing:
         self.pline([(x1 - ux * ext, y1 - uy * ext), P(-1.5 * w), P(-0.5 * w, a), P(0.5 * w, -a), P(1.5 * w),
                     (x2 + ux * ext, y2 + uy * ext)], False, layer)
 
+    # Khung bao của bản vẽ
     def bbox(self):
         xs, ys = [], []
         for e in self.ents:
@@ -198,6 +220,7 @@ class Drawing:
                 ys += [e["p1"][1], e["p2"][1], e["base"][1]]
         return (min(xs), min(ys), max(xs), max(ys)) if xs else (0, 0, 1, 1)
 
+    # Ghép 1 bản vẽ khác vào
     def merge(self, other, dx=0.0, dy=0.0, k=1.0):
         """Chép bản vẽ khác vào: phóng k lần rồi dịch (dx, dy).
         Phóng hình (k > 1) để mặt cắt 1:10 đặt cạnh mặt cắt dọc 1:25 -> đường kích thước
@@ -218,6 +241,7 @@ class Drawing:
             self.ents.append(e2)
 
 
+# Vẽ cốt đai: hình chữ nhật bo góc
 def rounded_rect(D, x0, y0, x1, y1, r, layer="THEP_DAI"):
     """Cốt đai: hình chữ nhật bo góc (đường tim thanh)."""
     pts = [(x0 + r, y0), (x1 - r, y0), (x1, y0 + r), (x1, y1 - r), (x1 - r, y1),
@@ -225,6 +249,7 @@ def rounded_rect(D, x0, y0, x1, y1, r, layer="THEP_DAI"):
     D.pline(pts, True, layer, [0, BULGE_90] * 4)
 
 
+# Vẽ móc 135° của cốt đai
 def hook135(D, x, y, dx, dy, length, layer="THEP_DAI"):
     """Móc 135 độ của cốt đai: 1 đoạn chéo vào lõi tiết diện."""
     D.line(x, y, x + dx * length, y + dy * length, layer)

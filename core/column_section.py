@@ -1,3 +1,4 @@
+# Mặt tương tác N–M3–M2 của tiết diện cột (mô hình thớ).
 """Mặt tương tác N–M3–M2 cho cột chữ nhật – mô hình biến dạng (TCVN 5574:2018).
 Hệ trục: z theo cạnh b (t2, nằm ngang), y theo cạnh h (t3, đứng). N > 0 là NÉN."""
 import math
@@ -9,6 +10,7 @@ EPS_B0 = 0.0020       # biến dạng khi nén đều
 EPS_B1_RED = 0.0015   # điểm gãy của biểu đồ 2 đoạn thẳng
 
 
+# Tọa độ thép quanh chu vi
 def bar_positions(b, h, cover, d_tie, d, nb, nh):
     """Thép đặt đều chu vi: nb thanh trên mỗi cạnh b, nh thanh trên mỗi cạnh h (kể cả góc)."""
     c = cover + d_tie + d / 2
@@ -22,7 +24,9 @@ def bar_positions(b, h, cover, d_tie, d, nb, nh):
     return bars
 
 
+# Tiết diện cột dạng thớ
 class Section:
+    # Chia thớ, lưu thép, tính N0, Nt
     def __init__(self, b, h, bars, conc, steel, n_fib=24):
         self.b, self.h, self.conc, self.steel = b, h, conc, steel
         # lưới thớ bê tông n_fib × n_fib
@@ -41,15 +45,18 @@ class Section:
         self.corners = np.array([[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, h / 2], [-b / 2, h / 2]])
         self._curves = None
 
+    # Ứng suất bê tông
     def _sigma_c(self, eps):
         """Bê tông – biểu đồ 2 đoạn thẳng, không chịu kéo."""
         Rb = self.conc.Rb
         return np.where(eps <= 0, 0.0, np.minimum(Rb / EPS_B1_RED * eps, Rb))
 
+    # Ứng suất thép
     def _sigma_s(self, eps):
         """Thép đàn dẻo lý tưởng."""
         return np.clip(ES * eps, -self.steel.Rs, self.steel.Rsc)
 
+    # Dựng mặt tương tác N–M3–M2
     def curves(self, n_ang=36, n_x=40):
         """Với mỗi góc trục trung hòa -> 1 đường (N, M3, M2) sắp theo N tăng dần."""
         if self._curves is not None:
@@ -78,6 +85,7 @@ class Section:
         self._curves = out
         return out
 
+    # Cắt mặt tương tác tại mức N
     def contour(self, N):
         """Cắt mặt tương tác tại mức N -> đa giác (M3, M2)."""
         poly = []
@@ -87,6 +95,7 @@ class Section:
             poly.append((np.interp(N, cv[:, 0], cv[:, 1]), np.interp(N, cv[:, 0], cv[:, 2])))
         return np.array(poly)
 
+    # Hệ số sử dụng = M / Mu
     def util(self, N, M3, M2):
         """Hệ số sử dụng tại (N, M3, M2). Trả về (hệ số, Mu theo hướng tải)."""
         if N >= self.N0:

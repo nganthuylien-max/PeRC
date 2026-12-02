@@ -1,11 +1,15 @@
+// Giao diện: bấm nút -> gọi API của app/server.py -> hiện kết quả.
 // PeRC – giao diện. Gọi API của server.py bằng fetch, không dùng thư viện ngoài.
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+// Gọi API của máy chủ Flask
 const api = (url, body) => fetch(url, body === undefined ? {} : {
   method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).then(r => r.json());
+// Định dạng số kiểu Việt Nam
 const fmt = (x, d = 1) => Number(x).toLocaleString("vi-VN", {minimumFractionDigits: d, maximumFractionDigits: d});
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 
+// Hiện thông báo nhỏ
 function toast(msg, err = false) {
   const t = $("#toast");
   t.textContent = msg; t.className = "on" + (err ? " err" : "");
@@ -14,6 +18,7 @@ function toast(msg, err = false) {
 
 // ---------------------------------------------------------------- điều hướng
 $$("nav button").forEach(b => b.onclick = () => show(b.dataset.page));
+// Chuyển trang
 function show(page) {
   $$("nav button").forEach(b => b.classList.toggle("active", b.dataset.page === page));
   $$(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + page));
@@ -22,6 +27,7 @@ function show(page) {
 
 // ---------------------------------------------------------------- trạng thái chung
 let SUMMARY = null;
+// Tải trạng thái các bước (chấm xanh)
 async function loadSummary() {
   SUMMARY = await api("/api/summary");
   const f = SUMMARY.files;
@@ -38,9 +44,11 @@ async function loadSummary() {
   });
 }
 
+// Ô số liệu
 const stat = (v, label, cls = "") => `<div class="stat ${cls}"><b>${v}</b><span>${label}</span></div>`;
 
 // ---------------------------------------------------------------- 0. Dự án
+// Trang Dự án
 async function loadProjects() {
   const r = await api("/api/projects");
   const pill = (ok, t) => `<span class="${ok ? "ok" : ""}">${ok ? "✓ " : ""}${t}</span>`;
@@ -62,6 +70,7 @@ async function loadProjects() {
       <button class="ghost del" data-act="delete">Xoá</button>
     </div></div>`).join("");
 }
+// Thao tác dự án
 async function projectAct(action, body, msg) {
   const r = await api("/api/projects/" + action, body);
   if (!r.ok) return toast(r.error, true);
@@ -98,6 +107,7 @@ $("#project-list").addEventListener("change", e => {
 });
 
 // ---------------------------------------------------------------- 1. ETABS
+// Trang ETABS
 async function loadEtabs() {
   loadCombos();
   const p = SUMMARY && SUMMARY.project;
@@ -115,6 +125,7 @@ async function loadEtabs() {
 $("#btn-etabs-refresh").onclick = loadEtabs;
 
 let COMBOS = null;
+// Bước 0: danh sách tổ hợp
 async function loadCombos() {
   COMBOS = await api("/api/combos");
   const sel = new Set(COMBOS.selected);
@@ -124,11 +135,13 @@ async function loadCombos() {
     : '<span class="muted">Chưa đọc danh sách tổ hợp. Mở ETABS rồi bấm "Đọc danh sách tổ hợp".</span>';
   countCombos();
 }
+// Đếm tổ hợp đã tick
 function countCombos() {
   const n = $$("#combo-list input:checked").length;
   $("#cb-count").textContent = COMBOS && COMBOS.available.length
     ? `Đã chọn ${n}/${COMBOS.available.length} tổ hợp` + (COMBOS.saved ? "" : " (mặc định, chưa lưu)") : "";
 }
+// Lưu tổ hợp đã chọn
 async function saveCombos() {
   const selected = $$("#combo-list input:checked").map(x => x.value);
   await api("/api/combos", {selected});
@@ -144,11 +157,13 @@ $("#cb-default").onclick = () => {
 };
 
 // ---------------------------------------------------------------- bảng dầm, cột
+// Ô hệ số sử dụng (đạt / không đạt)
 function utilCell(u, ok) {
   if (u === null || u === undefined) return '<span class="tag">Không xếp đủ thép</span>';
   const w = Math.min(u, 1) * 100;
   return `<div class="util ${ok ? "" : "ng"}"><div class="bar"><i style="width:${w}%"></i></div><b>${fmt(u, 2)}</b></div>`;
 }
+// Gắn dữ liệu vào bảng
 function bindTable(table, rows, onPick) {
   const tb = $("tbody", table);
   tb.onclick = e => {
@@ -157,8 +172,10 @@ function bindTable(table, rows, onPick) {
     onPick(rows[tr.dataset.i]);
   };
 }
+// Chờ gõ xong mới tìm
 const debounce = (fn, ms = 250) => { let h; return () => { clearTimeout(h); h = setTimeout(fn, ms); }; };
 
+// Trang Dầm
 async function loadBeams() {
   const b = SUMMARY && SUMMARY.beams;
   $("#beam-stats").innerHTML = b ? [stat(b.total.toLocaleString("vi-VN"), "dầm đã thiết kế"),
@@ -180,6 +197,7 @@ async function loadBeams() {
 ["#beam-story", "#beam-ng"].forEach(s => $(s).onchange = loadBeams);
 $("#beam-q").oninput = debounce(loadBeams);
 
+// Trang Cột
 async function loadColumns() {
   const c = SUMMARY && SUMMARY.columns;
   $("#col-stats").innerHTML = c ? [stat(c.total, "cột đã thiết kế"), stat(c.ok, "đạt", "ok"),
@@ -198,9 +216,11 @@ async function loadColumns() {
 ["#col-story", "#col-ng"].forEach(s => $(s).onchange = loadColumns);
 $("#col-q").oninput = debounce(loadColumns);
 
+// Phóng to hình xem trước
 function openModal(src) {
   $("#modal-img").innerHTML = `<img src="${src}">`; $("#modal").classList.add("on");
 }
+// Chi tiết cấu kiện + hình xem trước
 function preview(box, kind, r, facts) {
   const el = $(box);
   const can = kind === "column" || r.top;
@@ -221,6 +241,7 @@ $("#modal").onclick = e => { if (e.target.id === "modal") $("#modal").classList.
 
 // ---------------------------------------------------------------- 4. Bản vẽ
 // tìm nhanh: ô tìm lọc danh sách trong ô chọn bên cạnh (giữ lựa chọn "Tất cả ...")
+// Đổ danh sách vào ô chọn
 function fillSelect(sel, items, allText, find) {
   const q = (find || "").trim().toLowerCase(), keep = sel.value;
   const list = items.filter(it => !q || it.text.toLowerCase().includes(q));
@@ -230,22 +251,26 @@ function fillSelect(sel, items, allText, find) {
   return list.length;
 }
 let DB = [], DC = [];
+// Danh sách dầm của tầng
 async function loadDrawBeams() {
   const st = $("#db-story").value;
   DB = st ? await api("/api/beam_list?story=" + encodeURIComponent(st)) : [];
   filterDrawBeams();
 }
+// Lọc dầm theo ô tìm
 function filterDrawBeams() {
   const n = fillSelect($("#db-beam"), DB.map(b => ({value: b.label, text: `${b.label}  (${b.section}${b.ok ? "" : " – KHÔNG ĐẠT"})`})),
                       "Tất cả dầm của tầng", $("#db-find").value);
   if (!n && $("#db-find").value) $("#db-beam").innerHTML = '<option value="-">Không tìm thấy</option>';
 }
+// Danh sách cột của tầng
 async function loadDrawCols() {
   const st = $("#dc-story").value;
   DC = await api("/api/column_labels" + (st ? "?story=" + encodeURIComponent(st) : ""));
   const n = fillSelect($("#dc-col"), DC.map(l => ({value: l, text: l})), st ? "Tất cả cột của tầng" : "", $("#dc-find").value);
   if (!n && $("#dc-find").value) $("#dc-col").innerHTML = '<option value="-">Không tìm thấy</option>';
 }
+// Trang Bản vẽ
 async function loadDrawings() {
   const stories = await api("/api/stories");
   const s = $("#dc-story"), keep = s.value;
@@ -265,7 +290,9 @@ DOPT.forEach(id => {
   try { const v = localStorage.getItem("perc-" + id); if (v !== null) $("#" + id).value = v; } catch (e) {}
   $("#" + id).onchange = () => { try { localStorage.setItem("perc-" + id, $("#" + id).value); } catch (e) {} };
 });
+// Khổ giấy, tỉ lệ bản vẽ dầm
 const beamOpt = () => ({paper: $("#db-paper").value, tl: $("#db-tl").value, tlmc: $("#db-tlmc").value});
+// Khổ giấy, tỉ lệ bản vẽ cột
 const colOpt = () => ({paper: $("#dc-paper").value, tlc: $("#dc-tl").value, tlmcc: $("#dc-tlmc").value});
 $("#db-story").onchange = loadDrawBeams;
 $("#db-find").oninput = filterDrawBeams;
@@ -301,6 +328,7 @@ document.addEventListener("click", async e => {
 });
 
 // ---------------------------------------------------------------- 5. Khối lượng
+// Bảng tiên lượng
 async function loadTienLuong() {
   const sel = $("#tl-story");
   if (!sel.options.length) {
@@ -322,6 +350,7 @@ async function loadTienLuong() {
 $("#tl-story").onchange = loadTienLuong;
 $("#tl-hide").onchange = e => $("#tl-table").classList.toggle("hide", e.target.checked);
 
+// Trang Khối lượng
 async function loadQty() {
   loadTienLuong();
   const q = await api("/api/quantities");
@@ -351,6 +380,7 @@ $("#btn-excel").onclick = async () => {
 
 // ---------------------------------------------------------------- chạy tác vụ + theo dõi nhật ký
 $$("[data-run]").forEach(b => b.onclick = () => runTask(b.dataset.run));
+// Chạy 1 bước
 async function runTask(task, body = {}) {
   const r = await api("/api/run/" + task, body);
   if (!r.ok) return toast(r.error, true);
@@ -361,6 +391,7 @@ async function runTask(task, body = {}) {
   poll();
 }
 let logN = 0, polling = false;
+// Cập nhật tiến độ tác vụ
 async function poll() {
   if (polling) return; polling = true;
   while (true) {
@@ -401,6 +432,7 @@ $("#login-terms").innerHTML = TERMS;
 $("#show-terms").onclick = e => { e.preventDefault(); $("#login-terms").hidden = !$("#login-terms").hidden; };
 
 let AUTH = null;
+// Kiểm tra đăng nhập
 async function loadAuth(refresh = false) {
   AUTH = await api("/api/auth/status" + (refresh ? "?refresh=1" : ""));
   const needLogin = AUTH.configured && !AUTH.logged_in;
@@ -433,6 +465,7 @@ $("#btn-login").onclick = async () => {
     if (!a.pending) { clearInterval(t); if (a.logged_in) { toast("Đăng nhập thành công"); start(); } }
   }, 1500);
 };
+// Trang Tài khoản
 function loadAccount() {
   if (!AUTH || !AUTH.logged_in) return;
   const s = AUTH.status, left = Math.max(0, s.quota - s.used);
@@ -463,6 +496,7 @@ $("#btn-delete-me").onclick = async e => {
   toast(r.ok ? "Đã xoá tài khoản và dữ liệu trên máy chủ" : (r.error || "Không xoá được"), !r.ok);
   await loadAuth();
 };
+// Trang Quản trị (chỉ admin)
 async function loadAdmin() {
   const r = await api("/api/admin/users");
   if (!r.ok) { $("#admin-table").innerHTML = `<tr><td class="muted">${esc(r.error)}</td></tr>`; return; }
@@ -493,6 +527,7 @@ $("#admin-table").addEventListener("click", async e => {
   }
 });
 
+// Khởi động giao diện sau khi đăng nhập
 async function start() { await loadSummary(); show("projects"); poll(); }   // đổi tài khoản -> tải lại dự án của người đó
 (async () => {
   const a = await loadAuth(true);

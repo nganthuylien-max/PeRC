@@ -1,3 +1,4 @@
+# Bước 1: đọc mô hình + nội lực ETABS, lưu vào project.json.
 """Đọc toàn bộ công trình từ ETABS và lưu ra project.json."""
 import json
 import time

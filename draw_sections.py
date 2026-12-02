@@ -1,3 +1,4 @@
+# Bước 4: xuất bản vẽ dầm, cột ra DXF.
 """Xuất bản vẽ DXF (AutoCAD). Mỗi dầm / mỗi cột nằm trong 1 KHUNG BẢN VẼ riêng (khổ A3–A0, có khung tên),
 các khung đặt cách xa nhau.
    python draw_sections.py Story5                 -> mọi dầm + mọi cột tầng Story5 (mỗi cái 1 khung), 1 file
@@ -40,10 +41,12 @@ PROJECT = os.path.splitext(re.split(r"[\\/]", p.get("model_file", "") or "")[-1]
 os.makedirs("drawings", exist_ok=True)
 
 
+# Đổi chuỗi thành tên file hợp lệ
 def safe(s):
     return re.sub(r'[\\/:*?"<>|\s]+', "_", str(s))
 
 
+# Vẽ 1 dầm thành 1 khung
 def beam_frame(r, no=None):
     sec = secs[r["section"]]
     det = detail_beam(r, sec, supports[r["id"]])
@@ -53,6 +56,7 @@ def beam_frame(r, no=None):
                   f"1:{BEAM_ES} (mặt cắt 1:{BEAM_SEC})", no, PAPER)
 
 
+# Vẽ 1 cột ở 1 tầng thành 1 khung
 def column_frame(label, story, no=None):
     from drawing.column_elevation import column_story_sheets
     D = column_story_sheets(p, cols, label, story, story, scale=COL_ES, sec_scale=COL_SEC)
@@ -60,6 +64,7 @@ def column_frame(label, story, no=None):
                   f"1:{COL_ES} (mặt cắt 1:{COL_SEC})", no, PAPER)
 
 
+# Ghi bản vẽ ra DXF, SVG
 def save(D, name):
     from drawing.frame import WARNINGS
     for w in WARNINGS:
@@ -70,16 +75,19 @@ def save(D, name):
     print(f"  drawings/{name}.dxf (+ .svg)")
 
 
+# Sắp tên: B2 trước B10
 def sort_label(lb):
     m = re.match(r"([A-Za-z]*)(\d+)", lb)
     return (m.group(1), int(m.group(2))) if m else (lb, 0)
 
 
+# Các dầm của 1 tầng
 def story_beams(story, label=None):
     out = [r for r in beams if r["story"] == story and r["layout"] and (label is None or r["label"] == label)]
     return sorted(out, key=lambda r: sort_label(r["label"]))
 
 
+# Các cột của 1 tầng
 def story_columns(story):
     return sorted({r["label"] for r in cols if r["story"] == story}, key=sort_label)
 

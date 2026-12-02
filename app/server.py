@@ -1,3 +1,4 @@
+# Máy chủ Flask của app: API cho giao diện, chạy các bước, chặn quyền.
 """PeRC – máy chủ cục bộ (Flask) cho giao diện.
 
 Kiến trúc:
@@ -47,12 +48,14 @@ NEEDS = {"beams": ["project"], "columns": ["project"], "drawings": ["project", "
          "quantity": ["project", "beams", "columns"]}
 
 
+# Thư mục của dự án đang mở
 def pdir():
     """Thư mục của dự án đang mở – mọi kết quả đọc/ghi ở đây."""
     a = P.active()
     return P.folder(a) if a else os.path.join(P.home(), "__chua_co_du_an__")   # chưa có dự án -> thư mục rỗng ảo
 
 
+# Đường dẫn file kết quả
 def path(key):
     return os.path.join(pdir(), FILES[key])
 
@@ -61,6 +64,7 @@ def path(key):
 _cache = {}
 
 
+# Đọc file JSON kết quả
 def load(key):
     p = path(key)
     if not os.path.exists(p):
@@ -74,6 +78,7 @@ def load(key):
     return data
 
 
+# Thông tin file kết quả
 def file_info(key):
     p = path(key)
     if not os.path.exists(p):
@@ -81,6 +86,7 @@ def file_info(key):
     return time.strftime("%d/%m %H:%M", time.localtime(os.path.getmtime(p)))
 
 
+# Ghi thông tin dự án
 def _write_meta(folder, **changes):
     """Ghi meta.json theo đường dẫn thư mục (không phụ thuộc tài khoản đang đăng nhập)."""
     f = os.path.join(folder, "meta.json")
@@ -94,7 +100,9 @@ def _write_meta(folder, **changes):
 
 
 # ------------------------------------------------------------------ chạy tác vụ dài trong tiến trình con
+# Chạy các bước 0–5 trong tiến trình riêng
 class Job:
+    # Trạng thái ban đầu
     def __init__(self):
         self.lock = threading.Lock()
         self.task = None
@@ -105,6 +113,7 @@ class Job:
         self.proc = None
         self.project = None
 
+    # Bắt đầu chạy 1 script
     def start(self, task, args):
         with self.lock:
             if self.state == "running":
@@ -126,6 +135,7 @@ class Job:
         threading.Thread(target=self._pump, daemon=True).start()
         return True
 
+    # Đọc nhật ký script in ra
     def _pump(self):
         for line in self.proc.stdout:
             line = line.rstrip()
@@ -143,6 +153,7 @@ class Job:
         self.state = "done" if code == 0 else "error"
         self.ended = time.time()
 
+    # Trạng thái tác vụ cho giao diện
     def snapshot(self, since=0):
         end = self.ended or time.time()
         return {"task": self.task, "label": TASKS[self.task][1] if self.task else "",
@@ -154,12 +165,14 @@ JOB = Job()
 
 
 # ------------------------------------------------------------------ trang chính
+# Trang chính
 @app.get("/")
 def index():
     return send_from_directory(app.static_folder, "index.html")
 
 
 # ------------------------------------------------------------------ tài khoản -> kho dự án riêng
+# Chặn chưa đăng nhập (401), không phải admin (403)
 @app.before_request
 def _per_user():
     """Mỗi yêu cầu: chọn kho dự án theo email đang đăng nhập. Chưa đăng nhập thì chỉ cho gọi /api/auth."""
@@ -175,6 +188,7 @@ def _per_user():
 
 
 # ------------------------------------------------------------------ trạng thái chung
+# API tổng quan
 @app.get("/api/summary")
 def summary():
     p = load("project")
@@ -195,12 +209,14 @@ def summary():
     return jsonify(out)
 
 
+# API danh sách tầng
 @app.get("/api/stories")
 def stories():
     p = load("project")
     return jsonify([s["name"] for s in reversed(p["stories"])] if p else [])
 
 
+# Danh sách ETABS đang mở trên máy
 @app.get("/api/etabs")
 def etabs_instances():
     """Danh sách ETABS đang mở (chỉ chạy được trên Windows)."""
@@ -213,6 +229,7 @@ def etabs_instances():
 
 
 # ------------------------------------------------------------------ bảng kết quả dầm, cột
+# Lọc dầm/cột
 def _filter(rows, story, only_ng, q):
     q = (q or "").strip().lower()
     for r in rows:
@@ -225,6 +242,7 @@ def _filter(rows, story, only_ng, q):
         yield r
 
 
+# API bảng dầm
 @app.get("/api/beams")
 def beams():
     from core.beam_design import bars_text
@@ -241,9 +259,10 @@ def beams():
             s = lay["stirrup"]
             row["stirrup"] = f"Ø{s['d']}a{s['s_end']}/{s['s_mid']} ({s['legs']} nhánh)"
         out.append(row)
-    return jsonify(out[:2000])
+    return jsonify(out)
 
 
+# API bảng cột
 @app.get("/api/columns")
 def columns():
     data = load("columns") or []
@@ -258,13 +277,14 @@ def columns():
                     "mu": round(r["mu"] * 100, 2), "util": r["util"], "ok": r["ok"],
                     "combo": w.get("combo", ""), "N": round(w.get("N", 0)),
                     "warnings": r.get("warnings", [])})
-    return jsonify(out[:2000])
+    return jsonify(out)
 
 
 # ------------------------------------------------------------------ bản vẽ 1 cấu kiện (SVG xem trước)
 _supports = {}
 
 
+# Tìm gối của mọi dầm
 def supports():
     p = load("project")
     key = _cache["project"][0]                        # (đường dẫn, thời gian sửa) của project.json
@@ -274,6 +294,7 @@ def supports():
     return _supports["data"]
 
 
+# API hình xem trước 1 dầm
 @app.get("/api/svg/beam/<bid>")
 def beam_svg(bid):
     from core.beam_detailing import detail_beam
@@ -298,6 +319,7 @@ SCALES = (10, 15, 20, 25, 30, 40, 50, 75, 100)
 PAPERS = ("A3", "A2", "A1", "A0")
 
 
+# Lấy tỉ lệ bản vẽ người dùng chọn
 def _scale(v, default):
     """Tỉ lệ hợp lệ (1:v) từ tham số của giao diện, sai thì dùng mặc định."""
     try:
@@ -307,6 +329,7 @@ def _scale(v, default):
     return v if v in SCALES else default
 
 
+# Đổi khổ giấy, tỉ lệ thành tham số
 def _draw_flags(body):
     """Tuỳ chọn khổ giấy / tỉ lệ từ giao diện -> tham số dòng lệnh cho draw_sections.py."""
     flags = []
@@ -318,6 +341,7 @@ def _draw_flags(body):
     return flags
 
 
+# API hình mặt cắt 1 cột
 @app.get("/api/svg/column/<cid>")
 def column_svg(cid):
     from drawing.export import to_svg
@@ -329,12 +353,14 @@ def column_svg(cid):
     return Response(to_svg(column_sheet(r, sec, 10)), mimetype="image/svg+xml")
 
 
+# Sắp tên: B2 trước B10
 def _label_key(s):
     import re
     m = re.match(r"([A-Za-z]*)(\d+)", s)
     return (m.group(1), int(m.group(2))) if m else (s, 0)
 
 
+# Danh sách tên cột
 @app.get("/api/column_labels")
 def column_labels():
     """Tên các cột (?story=Story5: chỉ cột có ở tầng đó)."""
@@ -343,6 +369,7 @@ def column_labels():
     return jsonify(sorted(labels, key=_label_key))
 
 
+# Danh sách dầm của 1 tầng có thể vẽ được
 @app.get("/api/beam_list")
 def beam_list():
     """Các dầm CÓ bản vẽ (xếp được thép) của 1 tầng: [{id, label, section, ok}]."""
@@ -352,6 +379,7 @@ def beam_list():
                     for r in sorted(rs, key=lambda r: _label_key(r["label"]))])
 
 
+# Hình xem trước mặt dọc 1 cột ở 1 tầng
 @app.get("/api/svg/column_elev/<label>")
 def column_elev_svg(label):
     """Mặt cắt dọc cột của 1 tầng (?story=Story5; mặc định tầng dưới cùng)."""
@@ -366,12 +394,14 @@ def column_elev_svg(label):
     return Response(to_svg(D), mimetype="image/svg+xml")
 
 
+# API các tầng có cột này
 @app.get("/api/column_stories/<label>")
 def column_stories_api(label):
     from drawing.column_elevation import column_stories
     return jsonify(list(reversed(column_stories(load("project"), load("columns") or [], label))))
 
 
+# API danh sách file bản vẽ
 @app.get("/api/drawings")
 def drawings():
     d = os.path.join(pdir(), "drawings")
@@ -384,6 +414,7 @@ def drawings():
 
 
 # ------------------------------------------------------------------ khối lượng
+# API dữ liệu khối lượng
 @app.get("/api/quantities")
 def quantities():
     rows = load("quantities")
@@ -407,6 +438,7 @@ def quantities():
 
 
 # ------------------------------------------------------------------ tác vụ
+# API chạy 1 bước
 @app.post("/api/run/<task>")
 def run(task):
     if task not in TASKS:
@@ -450,11 +482,13 @@ def run(task):
     return jsonify({"ok": True, "note": note, "cost": TASK_COST.get(task, 0)})
 
 
+# API theo dõi tác vụ đang chạy
 @app.get("/api/job")
 def job():
     return jsonify(JOB.snapshot(int(request.args.get("since", 0))))
 
 
+# Mở file kết quả bằng phần mềm mặc định của Windows
 @app.post("/api/open")
 def open_file():
     """Mở file kết quả bằng phần mềm mặc định của Windows (Excel, AutoCAD...)."""
@@ -473,11 +507,13 @@ def open_file():
 
 
 # ------------------------------------------------------------------ lưu trữ dự án
+# API danh sách dự án của tài khoản
 @app.get("/api/projects")
 def projects_list():
     return jsonify({"active": P.active(), "items": [P.summary(n) for n in P.list_names()]})
 
 
+# API thao tác dự án
 @app.post("/api/projects/<action>")
 def projects_action(action):
     if JOB.state == "running":
@@ -508,6 +544,7 @@ def projects_action(action):
 
 
 # ------------------------------------------------------------------ chọn tổ hợp tải trọng
+# Danh sách tổ hợp
 @app.get("/api/combos")
 def combos_get():
     """Danh sách tổ hợp đã đọc từ ETABS + lựa chọn hiện tại (chưa chọn -> mặc định)."""
@@ -523,6 +560,7 @@ def combos_get():
     return jsonify({"available": av["combos"], "model": av.get("model", ""), "selected": sel, "saved": saved})
 
 
+# Lưu tổ hợp đã chọn
 @app.post("/api/combos")
 def combos_set():
     sel = (request.get_json(silent=True) or {}).get("selected", [])
@@ -533,6 +571,7 @@ def combos_set():
     return jsonify({"ok": True, "n": len(sel)})
 
 
+# Bảng tiên lượng
 @app.get("/api/tienluong")
 def tienluong():
     """Bảng tiên lượng kiểu Eta: ?story=Story5 (không có = toàn công trình)."""
@@ -549,6 +588,7 @@ def tienluong():
 
 
 # ------------------------------------------------------------------ tài khoản (đăng nhập Google qua Supabase)
+# API trạng thái đăng nhập
 @app.get("/api/auth/status")
 def auth_status():
     if request.args.get("refresh") == "1" or SESSION.status is None:
@@ -557,6 +597,7 @@ def auth_status():
     return jsonify(SESSION.public())
 
 
+# API bắt đầu đăng nhập Google
 @app.post("/api/auth/login")
 def auth_login():
     if not SESSION.public()["configured"]:
@@ -565,12 +606,14 @@ def auth_login():
     return jsonify({"ok": True})
 
 
+# API đăng xuất
 @app.post("/api/auth/logout")
 def auth_logout():
     SESSION.logout()
     return jsonify({"ok": True})
 
 
+# Xóa tài khoản trên máy chủ
 @app.post("/api/auth/delete")
 def auth_delete():
     """Xoá tài khoản + toàn bộ dữ liệu sử dụng trên máy chủ (dữ liệu dự án trên máy vẫn giữ)."""
@@ -582,6 +625,7 @@ def auth_delete():
     return jsonify({"ok": bool(r and r.get("ok"))})
 
 
+# Gọi hàm quản trị trên Supabase
 def _admin(fn, params=None):
     try:
         return jsonify({"ok": True, "data": SESSION.rpc(fn, params)})
@@ -589,17 +633,20 @@ def _admin(fn, params=None):
         return jsonify({"ok": False, "error": str(e)})
 
 
+# API quản trị: danh sách người dùng
 @app.get("/api/admin/users")
 def admin_users():
     return _admin("admin_list_users")
 
 
+# API quản trị: đổi hạn mức, khóa tài khoản
 @app.post("/api/admin/set")
 def admin_set():
     b = request.get_json(silent=True) or {}
     return _admin("admin_set_user", {"uid": b["id"], "quota": int(b["quota"]), "is_banned": bool(b["banned"])})
 
 
+# API quản trị: xóa người dùng
 @app.post("/api/admin/delete")
 def admin_delete():
     b = request.get_json(silent=True) or {}

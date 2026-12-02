@@ -1,3 +1,4 @@
+# Gom khối lượng theo công tác, theo tầng.
 """Bảng tiên lượng kiểu Eta: mỗi công tác 1 dòng (STT, tên, đơn vị, khối lượng) + các dòng diễn giải.
 Dùng chung cho app (xem theo tầng) và file Excel."""
 ELEMENTS = ("Cột", "Dầm", "Sàn", "Vách")
@@ -6,6 +7,7 @@ GROUP_NAME = {"d≤10": "đường kính ≤ 10 mm", "d≤18": "đường kính 
 EL_NAME = {"Cột": "cột", "Dầm": "dầm", "Sàn": "sàn", "Vách": "vách"}
 
 
+# Gom khối lượng theo công tác
 def work_items(rows, story=None, story_order=None):
     """story=None: toàn công trình (diễn giải = khối lượng từng tầng); story="Story5": riêng tầng đó
     (diễn giải = cách tính từng nhóm cấu kiện). Bỏ công tác có khối lượng 0 trên toàn công trình."""
@@ -21,6 +23,7 @@ def work_items(rows, story=None, story_order=None):
         for g in GROUPS:
             defs.append((f"Cốt thép {EL_NAME[e]}, {GROUP_NAME[g]}", "tấn", e, "steel", g))
 
+    # Giá trị 1 công tác
     def value(r, work, g):
         return r["steel"].get(g, 0.0) / 1000 if work == "steel" else r[work]
 

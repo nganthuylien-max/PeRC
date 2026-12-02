@@ -1,13 +1,17 @@
 <!DOCTYPE html>
+<!-- Giao diện PeRC: bố cục các trang. Màu sắc ở app.css, xử lý nút bấm ở app.js. -->
 <html lang="vi">
 <head>
 <meta charset="utf-8">
 <title>PeRC – Thiết kế cốt thép TCVN 5574:2018</title>
+<!-- Nạp file trang trí -->
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<!-- Thanh bên trái: logo, menu các bước, tài khoản -->
 <aside class="side">
   <div class="brand"><span class="logo">Pe<b>RC</b></span><small>Thiết kế cốt thép<br>TCVN 5574:2018</small></div>
+  <!-- Menu: mỗi nút mở 1 trang (data-page). Chấm xanh = bước đó đã chạy xong -->
   <nav>
     <button data-page="projects" class="active"><i>☰</i>Dự án</button>
     <div class="nav-project" id="nav-project">–</div>
@@ -19,23 +23,28 @@
     <button data-page="account" class="nav-sub"><i>◉</i>Tài khoản</button>
     <button data-page="admin" class="nav-sub" id="nav-admin" hidden><i>★</i>Quản trị</button>
   </nav>
+  <!-- Email và thanh điểm còn lại của người dùng -->
   <div class="acct" id="acct" hidden>
     <div class="acct-mail" id="acct-mail"></div>
     <div class="credit"><i id="credit-bar"></i></div>
     <div class="acct-txt" id="acct-txt"></div>
   </div>
+  <!-- Tên model ETABS đang dùng -->
   <div class="model" id="model-name">Chưa có dữ liệu</div>
 </aside>
 
+<!-- Phần nội dung: mỗi section là 1 trang, chỉ trang có class active được hiện -->
 <main>
   <!-- 0. Dự án -->
   <section class="page active" id="page-projects">
     <header class="row"><div class="grow"><h1>Dự án</h1>
       <p>Mỗi dự án lưu toàn bộ kết quả: dữ liệu ETABS, thiết kế dầm cột, bản vẽ, khối lượng. Mở lại là xem được ngay, không cần chạy lại.</p></div></header>
+    <!-- Ô nhập tên + nút tạo dự án -->
     <div class="card row">
       <input id="new-name" placeholder="Tên dự án mới, ví dụ: Nhà 25 tầng – phương án 2" style="flex:1">
       <button class="primary" id="btn-new">Tạo dự án mới</button>
     </div>
+    <!-- Danh sách dự án, app.js điền vào -->
     <div class="projects" id="project-list"></div>
   </section>
 
@@ -43,11 +52,13 @@
   <section class="page" id="page-etabs">
     <header><h1>Kết nối ETABS</h1>
       <p>Mở model trong ETABS (bản 18 trở lên), chạy phân tích (F5), rồi bấm đọc dữ liệu.</p></header>
+    <!-- Danh sách ETABS đang mở + nút đọc dữ liệu (data-run = chạy tác vụ trên server) -->
     <div class="card row">
       <div class="grow"><h3>ETABS đang mở</h3><div id="etabs-list" class="muted">Đang kiểm tra…</div></div>
       <button class="ghost" id="btn-etabs-refresh">Kiểm tra lại</button>
       <button class="primary" data-run="etabs">Đọc dữ liệu từ ETABS</button>
     </div>
+    <!-- Chọn tổ hợp tải trọng dùng để thiết kế -->
     <div class="card">
       <div class="row"><h3 class="grow" style="margin:0">Tổ hợp tải trọng dùng để thiết kế</h3>
         <button class="ghost" data-run="combos">Đọc danh sách tổ hợp</button></div>
@@ -60,6 +71,7 @@
         <span class="muted grow" id="cb-count"></span></div>
       <div class="combos" id="combo-list"></div>
     </div>
+    <!-- Thẻ số liệu: số dầm, cột, tầng… -->
     <div class="stats" id="project-stats"></div>
   </section>
 
@@ -68,17 +80,20 @@
     <header class="row"><div class="grow"><h1>Thiết kế dầm</h1>
       <p>Uốn theo 8.1.2, cắt theo 8.1.3; bố trí thép theo 3 vùng: đầu trái, giữa nhịp, đầu phải.</p></div>
       <button class="primary" data-run="beams">Thiết kế lại</button></header>
+    <!-- Thẻ tổng: số dầm đạt / không đạt -->
     <div class="stats" id="beam-stats"></div>
+    <!-- Lọc theo tầng, tìm tên, chỉ xem dầm không đạt -->
     <div class="toolbar">
       <select class="story-select" id="beam-story"></select>
       <input id="beam-q" placeholder="Tìm tên dầm, tiết diện…">
       <label><input type="checkbox" id="beam-ng"> Chỉ dầm không đạt</label>
       <span class="muted" id="beam-count"></span>
     </div>
+    <!-- Trái: bảng kết quả dầm. Phải: bản vẽ dầm đang chọn -->
     <div class="split">
       <div class="table-wrap"><table id="beam-table">
         <thead><tr><th>Tầng</th><th>Dầm</th><th>Tiết diện</th><th>L (m)</th>
-          <th>Thép trên<br><small>trái · giữa · phải</small></th><th>Thép dưới<br><small>trái · giữa · phải</small></th>
+          <th>Thép trên</th><th>Thép dưới</th>
           <th>Cốt đai</th><th>Hệ số SD</th></tr></thead><tbody></tbody></table></div>
       <div class="preview" id="beam-preview"><div class="empty">Chọn một dầm để xem bản vẽ</div></div>
     </div>
@@ -89,13 +104,16 @@
     <header class="row"><div class="grow"><h1>Thiết kế cột</h1>
       <p>Nén lệch tâm xiên: mặt tương tác N–M3–M2 theo mô hình thớ, kể độ lệch tâm ngẫu nhiên và uốn dọc η.</p></div>
       <button class="primary" data-run="columns">Thiết kế lại</button></header>
+    <!-- Thẻ tổng: số cột đạt / không đạt -->
     <div class="stats" id="col-stats"></div>
+    <!-- Lọc theo tầng, tìm tên, chỉ xem cột không đạt -->
     <div class="toolbar">
       <select class="story-select" id="col-story"></select>
       <input id="col-q" placeholder="Tìm tên cột, tiết diện…">
       <label><input type="checkbox" id="col-ng"> Chỉ cột không đạt</label>
       <span class="muted" id="col-count"></span>
     </div>
+    <!-- Trái: bảng kết quả cột. Phải: bản vẽ cột đang chọn -->
     <div class="split">
       <div class="table-wrap"><table id="col-table">
         <thead><tr><th>Tầng</th><th>Cột</th><th>Tiết diện</th><th>Thép dọc</th><th>Cốt đai</th>
@@ -109,6 +127,7 @@
     <header><h1>Xuất bản vẽ</h1>
       <p>File DXF (AutoCAD): mỗi dầm / mỗi cột nằm trong 1 khung bản vẽ riêng (khổ A3–A0, có khung tên), các khung đặt cách xa nhau.</p></header>
 
+    <!-- Xuất bản vẽ dầm: chọn tầng, dầm, khổ giấy, tỉ lệ -->
     <div class="card">
       <h3>Dầm</h3>
       <div class="row">
@@ -128,6 +147,7 @@
         Dầm không xếp đủ thép thì không có bản vẽ.</p>
     </div>
 
+    <!-- Xuất bản vẽ cột: chọn tầng, cột, khổ giấy, tỉ lệ -->
     <div class="card">
       <h3>Cột</h3>
       <div class="row">
@@ -146,11 +166,13 @@
         Chọn 1 tầng + "Tất cả cột của tầng": mọi cột của tầng vào 1 file. Chọn 1 cột + "Tất cả tầng": mỗi tầng 1 file.</p>
     </div>
 
+    <!-- Xuất cả tầng vào 1 file DXF -->
     <div class="card row">
       <span>Cả tầng (dầm + cột)</span><select class="story-select" id="draw-story"></select>
       <button class="ghost" id="btn-draw">Xuất DXF cả tầng</button>
       <span class="muted grow" style="font-size:12px">Dùng khổ giấy, tỉ lệ đã chọn ở mục Dầm và mục Cột.</span>
     </div>
+    <!-- Danh sách file DXF đã xuất -->
     <div class="card"><h3>File đã xuất</h3><div id="draw-list"></div></div>
   </section>
 
@@ -160,24 +182,30 @@
       <p>Bê tông, ván khuôn, cốt thép của cột, dầm, sàn, vách, theo từng tầng, kèm diễn giải.</p></div>
       <button class="ghost" id="btn-excel">Mở file Excel</button>
       <button class="primary" data-run="quantity">Bóc khối lượng</button></header>
+    <!-- Bảng tiên lượng theo tầng -->
     <div class="card">
       <div class="row" style="margin-bottom:10px"><h3 class="grow" style="margin:0">Bảng tiên lượng</h3>
         <span>Tầng:</span><select id="tl-story"></select>
         <label><input type="checkbox" id="tl-hide"> Ẩn diễn giải khối lượng</label></div>
       <div class="table-wrap tl-wrap"><table class="tl" id="tl-table"></table></div>
     </div>
+    <!-- Bảng tổng hợp khối lượng -->
     <div class="card"><h3>Tổng hợp toàn công trình</h3>
       <table class="qty" id="qty-table"></table></div>
+    <!-- Biểu đồ bê tông, thép theo tầng -->
     <div class="card"><h3>Bê tông và cốt thép theo tầng</h3><div id="qty-chart" class="chart"></div></div>
   </section>
 
   <!-- Tài khoản -->
   <section class="page" id="page-account">
     <header><h1>Tài khoản</h1><p>Đăng nhập bằng Google qua Supabase, hạn mức điểm theo ngày.</p></header>
+    <!-- Thẻ điểm, hạn mức -->
     <div class="stats" id="acct-stats"></div>
+    <!-- Bảng điểm của từng tác vụ -->
     <div class="card"><h3>Điểm của từng tác vụ</h3><table class="qty" id="cost-table"></table>
       <p class="muted" style="font-size:12px">Hạn mức làm mới lúc 0h (giờ Việt Nam). Mất mạng vẫn dùng được tối đa 3 ngày kể từ lần xác minh gần nhất.</p></div>
     <div class="card"><h3>Điều khoản sử dụng</h3><div class="terms" id="terms-text"></div></div>
+    <!-- Đăng xuất, xoá tài khoản -->
     <div class="card row">
       <button class="ghost" id="btn-logout">Đăng xuất</button>
       <span class="grow"></span>
@@ -189,6 +217,7 @@
   <section class="page" id="page-admin">
     <header class="row"><div class="grow"><h1>Quản trị</h1><p>Danh sách người dùng, hạn mức, khoá tài khoản.</p></div>
       <button class="ghost" id="btn-admin-reload">Tải lại</button></header>
+    <!-- Bảng người dùng, chỉ admin thấy -->
     <div class="table-wrap"><table id="admin-table"></table></div>
   </section>
 
@@ -207,6 +236,7 @@
 </div>
 
 <!-- Thanh tác vụ + nhật ký -->
+<!-- Hiện tác vụ đang chạy và nhật ký, app.js cập nhật liên tục -->
 <footer id="job">
   <div class="job-head"><span class="spin"></span><b id="job-label">Sẵn sàng</b>
     <span class="muted" id="job-time"></span><span class="grow"></span>
@@ -214,8 +244,11 @@
   <pre id="job-log"></pre>
 </footer>
 
+<!-- Cửa sổ phóng to bản vẽ -->
 <div id="modal"><div class="modal-body"><button class="close" id="modal-close">✕</button><div id="modal-img"></div></div></div>
+<!-- Thông báo nhỏ góc màn hình -->
 <div id="toast"></div>
+<!-- Nạp file xử lý nút bấm -->
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+# Bước 5: bóc khối lượng -> Excel.
 """Bóc khối lượng toàn công trình -> quantities.json + PeRC_KhoiLuong.xlsx + in bảng tổng hợp."""
 import json
 from collections import defaultdict

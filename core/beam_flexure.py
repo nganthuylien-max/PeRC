@@ -1,3 +1,4 @@
+# Tính thép dầm chịu mômen (cốt đơn / cốt kép).
 """Tính thép chịu uốn tiết diện chữ nhật – TCVN 5574:2018 mục 8.1.2.2.
 Đơn vị vào: M (kN.m), kích thước (mm). Tính nội bộ: N, mm."""
 import math
@@ -5,6 +6,7 @@ import math
 MU_MIN = 0.001   # hàm lượng thép tối thiểu 0.1%
 
 
+# Tính thép cần As (cốt đơn / cốt kép)
 def required_As(M_kNm, b, h, a, a_c, conc, steel):
     """Thép yêu cầu cho mômen M. a: tới trọng tâm thép kéo, a_c: tới trọng tâm thép nén."""
     M = abs(M_kNm) * 1e6                      # kN.m -> N.mm
@@ -26,6 +28,7 @@ def required_As(M_kNm, b, h, a, a_c, conc, steel):
     return {"h0": h0, "alpha_m": am, "xi": xR, "As": As, "As_c": As_c, "double": True}
 
 
+# Tính ngược Mu khi đã có thép
 def capacity(b, h, As, a, As_c, a_c, conc, steel):
     """Khả năng chịu mômen Mu (kN.m) của tiết diện đã bố trí thép."""
     h0 = h - a

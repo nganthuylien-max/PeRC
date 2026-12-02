@@ -1,3 +1,4 @@
+# Vẽ mặt cắt ngang dầm, cột.
 """Vẽ mặt cắt dầm (3 mặt cắt: gối trái – giữa nhịp – gối phải) và mặt cắt cột từ kết quả thiết kế."""
 from core.beam_layout import place_face, ZONES
 from core.column_section import bar_positions
@@ -8,6 +9,7 @@ COLUMN_TIES_IN_SECTION = False      # mặt cắt ngang cột: không vẽ cốt
 
 
 # ============================================================================ DẦM
+# Gộp giá trị gần nhau
 def merge_close(values, tol=5.0):
     """Gộp các giá trị gần nhau (< tol mm) -> 1 giá trị; tránh đoạn kích thước 1–2 mm vô nghĩa
     khi trong cùng 1 lớp có thanh khác đường kính."""
@@ -18,11 +20,13 @@ def merge_close(values, tol=5.0):
     return out
 
 
+# Đánh số hiệu thép
 def beam_marks(layout, side=None):
     """Đánh số hiệu thép: 1 = suốt trên, 2 = suốt dưới, 3.. = gia cường, cuối cùng là đai.
     Thanh gia cường cùng thớ, cùng số lượng và đường kính ở 2 gối thì dùng chung 1 số hiệu."""
     marks = []
 
+    # Gom thanh giống nhau thành 1 số hiệu
     def add(n, d, kind, face, group, zone, desc):
         for m in marks:
             if (m["n"], m["d"], m["kind"], m["face"], m["group"]) == (n, d, kind, face, group):
@@ -52,17 +56,20 @@ def beam_marks(layout, side=None):
     return marks
 
 
+# Tìm số hiệu thép
 def _mark(marks, kind, face, group, zone):
     return next(m for m in marks if (m["kind"], m["face"], m["group"]) == (kind, face, group)
                 and zone in m["zones"])
 
 
+# Tên mặt cắt và tỉ lệ
 def section_title(D, x, y, no, scale):
     """Tên mặt cắt kiểu bản vẽ thi công: 'MC 1-1' chữ lớn, tỉ lệ '1 : 10' bên dưới."""
     D.text(x, y, f"MC {no}-{no}", 5.0, "TITLE", "center", "top")
     D.text(x, y - 7.5 * D.S, f"1 : {scale:.0f}", 3.0, "TEXT", "center", "top")
 
 
+# Ghi chú thép bằng đường dẫn vuông góc
 def _tags_ortho(D, items, x_start, y_first, step, up=True):
     """Ghi chú thép kiểu đường dẫn vuông góc. items = [(chữ, số hiệu, (x, y) thanh đại diện)].
     Thanh nằm càng bên phải thì gạch ngang càng gần tiết diện -> các đường dẫn không cắt nhau."""
@@ -73,6 +80,7 @@ def _tags_ortho(D, items, x_start, y_first, step, up=True):
     return len(items)
 
 
+# Vẽ mặt cắt ngang dầm
 def draw_beam_section(D, ox, oy, b, h, cover, layout, zone, marks, no, side_y=(), side_d=0, slab_t=0, bot_rows=0):
     """Mặt cắt dầm kiểu bản vẽ thi công (giống bản vẽ mẫu), góc dưới trái tại (ox, oy):
     bê tông (kèm cánh sàn nếu có), khung đai, thép chấm đặc; ghi chú bên phải bằng đường dẫn vuông góc
@@ -107,6 +115,7 @@ def draw_beam_section(D, ox, oy, b, h, cover, layout, zone, marks, no, side_y=()
             groups.setdefault((face, m["mark"]), (m, []))[1].append((x, y))
 
     xt = ox + b + ext + 4 * S                                # đầu các gạch ghi chú
+    # Chọn thanh đại diện để ghi chú
     def rep(face, pts):                                      # thanh đại diện: bên phải nhất, sát mép nhất
         return max(pts, key=lambda p: (round(p[0]), p[1] if face == "top" else -p[1]))
     tops = [(f"{len(p)}Ø{m['d']}", m["mark"], rep("top", p)) for (f, _), (m, p) in groups.items() if f == "top"]
@@ -138,6 +147,7 @@ def draw_beam_section(D, ox, oy, b, h, cover, layout, zone, marks, no, side_y=()
     section_title(D, ox + b / 2, yd - 6 * S, no, D.S)
 
 
+# Bảng ghi chú số hiệu thép
 def legend(D, x, y, marks):
     S = D.S
     D.text(x, y, "GHI CHÚ SỐ HIỆU THÉP", 3.0, "TITLE")
@@ -148,6 +158,7 @@ def legend(D, x, y, marks):
         D.text(x + 7 * S, yy, f"{spec}  –  {m['desc']}", 2.5, "TEXT", "left", "middle")
 
 
+# Vẽ tờ dầm hoàn chỉnh
 def beam_sheet(res, sec, scale=10, cover=25, det=None, slab_t=0, axes=None, level=None, es=25):
     """scale = tỉ lệ mặt cắt ngang (1:10), es = tỉ lệ mặt cắt dọc (1:25)."""
     """1 dầm = mặt cắt dọc 1:25 (nếu có det) + 3 mặt cắt ngang 1:10 + bảng thống kê thép + ghi chú.
@@ -205,6 +216,7 @@ def beam_sheet(res, sec, scale=10, cover=25, det=None, slab_t=0, axes=None, leve
 
 
 # ============================================================================ CỘT
+# Vẽ mặt cắt ngang cột
 def column_section_simple(b, h, cover, dt, bars, d, tags, scale, hollow=(), d_hollow=0, outer=None):
     """Mặt cắt cột kiểu bản vẽ thi công (giống bản vẽ mẫu): bê tông, khung đai, thép dọc chấm đặc;
     ghi chú bên phải bằng đường dẫn vuông góc; chỉ ghi kích thước tổng b, h.
@@ -229,6 +241,7 @@ def column_section_simple(b, h, cover, dt, bars, d, tags, scale, hollow=(), d_ho
     return D
 
 
+# Tờ cột
 def column_sheet(res, sec, scale=10, cover=30, zone=None, compact=False, tie_mark=2):
     """zone: "end" (đầu cột, đai dày) | "mid" (giữa cột, đai thưa) | None (ghi cả 2).
     compact=True: mặt cắt kiểu bản vẽ thi công (dùng khi đặt cạnh mặt cắt dọc)."""
@@ -257,6 +270,7 @@ def column_sheet(res, sec, scale=10, cover=30, zone=None, compact=False, tie_mar
     return D
 
 
+# Ghép nhiều bản vẽ vào 1 file
 def combine(sheets, scale, per_row=2):
     """Ghép nhiều bản vẽ vào 1 file, xếp lưới."""
     D = Drawing(scale)

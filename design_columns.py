@@ -1,3 +1,4 @@
+# Bước 3: thiết kế thép tất cả cột -> design_columns.json.
 """Thiết kế mọi cột trong project.json -> design_columns.json"""
 import json
 import time
@@ -13,6 +14,7 @@ steel, steel_w = Steel("CB400-V"), Steel("CB240-T")
 _conc = {}
 
 
+# Cấp bê tông của tiết diện
 def concrete_of(mat):
     """Cấp bê tông theo tên vật liệu, không có thì suy từ fc' trong project.json."""
     if mat not in _conc:

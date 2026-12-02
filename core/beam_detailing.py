@@ -1,3 +1,4 @@
+# Triển khai chiều dài từng thanh thép dầm (dùng chung cho bản vẽ và khối lượng).
 """Triển khai thép dầm theo chiều dài: neo, cắt thép, chia vùng đai.
 Dùng CHUNG cho bản vẽ mặt cắt dọc và bóc khối lượng -> 2 kết quả luôn khớp nhau.
 
@@ -20,11 +21,13 @@ COVER = 25
 DEFAULT_SUPPORT = 300   # bề rộng gối khi đầu dầm không gặp cột/vách (gối lên dầm khác)
 
 
+# Khối lượng 1 mét thép: 0,00617·d²
 def unit_weight(d):
     """Khối lượng 1 m thép đường kính d (kg/m) = 0.00617·d²."""
     return 0.00617 * d * d
 
 
+# Tìm gối 2 đầu dầm: cột, vách, dầm chính, liên tục
 def find_supports(project):
     """Gối ở 2 đầu mỗi dầm -> (bề rộng gối theo phương dầm, loại, chiều cao gối):
     cột có đỉnh trùng đầu dầm; vách đi qua đầu dầm; hoặc dầm khác (dầm chính) đỡ đầu dầm."""
@@ -47,6 +50,7 @@ def find_supports(project):
         s = secs.get(bm["section"], {})
         beams.setdefault(bm["story"], []).append((bm["id"], bm["i"][:2], bm["j"][:2], s.get("b", 0), s.get("h", 0)))
 
+    # Điểm có nằm trên đoạn thẳng không
     def on_segment(x, y, x1, y1, x2, y2, tol=1.0):
         L = math.hypot(x2 - x1, y2 - y1)
         if L < 1e-6:
@@ -55,6 +59,7 @@ def find_supports(project):
         dist = abs((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)) / L
         return -tol / L <= t <= 1 + tol / L and dist <= tol
 
+    # Xác định gối tại 1 đầu dầm
     def at(bid, story, pt, other):
         if not pt or not other:                                  # thiếu tọa độ nút -> gối mặc định
             return DEFAULT_SUPPORT, "dầm", 0
@@ -85,6 +90,7 @@ SIDE_MIN_H = 700     # dầm cao hơn 700 mm: đặt thép cấu tạo ở 2 m�
 SIDE_MAX_S = 400     # khoảng cách theo chiều cao giữa các thanh <= 400 mm
 
 
+# Thép mặt bên cho dầm cao > 700 mm
 def side_bars(b, h, cover, ds, lay):
     """Thép cấu tạo mặt bên (thép giá) cho dầm cao > 700 mm.
     Diện tích 1 thanh >= 0.1% · s · min(b/2, 200), s = khoảng cách theo chiều cao (<= 400).
@@ -100,6 +106,7 @@ def side_bars(b, h, cover, ds, lay):
     return [y0 + s * (i + 1) for i in range(n)], d
 
 
+# Triển khai thép 1 dầm
 def detail_beam(res, sec, supports, cover=COVER):
     """Trả về {Lc, hL, hR, bars:[...], stirrups:[...]}; tọa độ x = 0 tại mép gối trái."""
     (hL, kL), (hR, kR) = supports[0][:2], supports[1][:2]
@@ -109,6 +116,7 @@ def detail_beam(res, sec, supports, cover=COVER):
     st = lay["stirrup"]
     ds = st["d"]
 
+    # Neo thép vào gối (≥ 40d, có móc)
     def anchored(d, h_sup, kind="cột"):
         """Đoạn thẳng trong gối + móc: tổng >= 40d. Đầu dầm liên tục (không có gối): kéo thẳng 40d
         sang nhịp bên cạnh để nối chồng, không bẻ móc."""
@@ -120,6 +128,7 @@ def detail_beam(res, sec, supports, cover=COVER):
 
     bars = []
 
+    # Thêm 1 nhóm thanh thép
     def add(mark_key, n, d, face, x0, x1, hook0, hook1, layer=1):
         if n <= 0:
             return

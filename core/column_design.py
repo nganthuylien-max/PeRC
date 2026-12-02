@@ -1,3 +1,4 @@
+# Thiết kế thép cột: ea, uốn dọc, chọn thép, đai, đồng bộ các tầng.
 """Kiểm tra và thiết kế cột – TCVN 5574:2018.
 - Độ lệch tâm ngẫu nhiên ea (4.2.6): ea = max(L/600, h/30, 10 mm); kết cấu siêu tĩnh e0 = max(M/N, ea)
 - Uốn dọc (8.1.2.4): η = 1/(1 − N/Ncr), xét khi λ = l0/i > 14
@@ -12,6 +13,7 @@ from .beam_shear import shear_check
 COL_DIAMS = [16, 18, 20, 22, 25, 28, 32]
 
 
+# Hàm lượng thép tối thiểu
 def mu_min(lam):
     """10.3.6.1: 0.1% khi λ ≤ 17, 0.25% khi λ ≥ 87, nội suy ở giữa."""
     if lam <= 17:
@@ -21,6 +23,7 @@ def mu_min(lam):
     return 0.001 + (lam - 17) / 70 * 0.0015
 
 
+# Hệ số uốn dọc η
 def eta(N, M, width, depth, l0, conc, Is, phi_L=2.0):
     """Hệ số uốn dọc cho 1 phương. depth = cạnh theo phương uốn, width = cạnh còn lại."""
     lam = l0 / (depth / math.sqrt(12))
@@ -36,11 +39,13 @@ def eta(N, M, width, depth, l0, conc, Is, phi_L=2.0):
     return 1.0 / (1 - N / Ncr), lam, Ncr
 
 
+# Bê tông cấp cao (B70–B100)
 def high_strength(conc):
     """Bê tông B70–B100: một số giới hạn cấu tạo chặt hơn (10.3.4)."""
     return int(conc.grade[1:]) >= 70
 
 
+# Thanh nào cần đai móc
 def crosstie_index(n_side, side_len, cover=30, dt=8, d=20):
     """Chỉ số (0..n_side-1) các thanh giữa cạnh cần 1 nhánh đai móc (đai phụ) – TCVN 5574:2018 10.3.4.5:
     các thanh dọc, ít nhất cách một thanh, nằm tại chỗ uốn của đai; các chỗ uốn cách nhau <= 400 mm.
@@ -56,11 +61,13 @@ def crosstie_index(n_side, side_len, cover=30, dt=8, d=20):
     return out
 
 
+# Số nhánh đai móc trên 1 cạnh cột
 def crossties(n_side, side_len, cover=30, dt=8, d=20):
     """Số nhánh đai móc trên 1 cạnh (xem crosstie_index)."""
     return len(crosstie_index(n_side, side_len, cover, dt, d))
 
 
+# Kiểm tra 1 cột với 1 bố trí thép
 def check_column(col, sec, layout, conc, steel, steel_w, cover=30, psi=0.7, quick=None):
     b, h, L = sec["b"], sec["h"], col["L"]
     d, nb, nh, tie = layout["d"], layout["nb"], layout["nh"], layout["tie"]
@@ -71,6 +78,7 @@ def check_column(col, sec, layout, conc, steel, steel_w, cover=30, psi=0.7, quic
     Is3 = sum(bar_area(t["d"]) * t["y"] ** 2 for t in bars)
     Is2 = sum(bar_area(t["d"]) * t["z"] ** 2 for t in bars)
 
+    # Kiểm tra 1 dòng nội lực
     def one(i):
         f = col["forces"][i]
         N, M3, M2 = -f["P"], f["M3"], f["M2"]
@@ -116,6 +124,7 @@ def check_column(col, sec, layout, conc, steel, steel_w, cover=30, psi=0.7, quic
             "n_bars": len(bars), "shear2": sh2, "shear3": sh3, "warnings": warnings}
 
 
+# Chọn đai cột
 def tie_for(d, b, h, nb, nh, conc, steel, steel_w, cover=30):
     """Cốt đai cột theo TCVN 5574:2018.
     - 10.3.4.2: đường kính ≥ 0,25·d dọc lớn nhất và ≥ 6 mm (≥ 8 mm với B70–B100).
@@ -148,6 +157,7 @@ def tie_for(d, b, h, nb, nh, conc, steel, steel_w, cover=30):
     return best
 
 
+# Liệt kê các cách bố trí thép
 def candidate_layouts(b, h, cover=30, min_clear=50, max_spacing=400):
     """Mọi cách bố trí hợp lệ, sắp theo "chi phí": diện tích thép, phạt nhẹ khi nhiều thanh."""
     out = []
@@ -166,6 +176,7 @@ def candidate_layouts(b, h, cover=30, min_clear=50, max_spacing=400):
     return [t[1:] for t in sorted(out)]
 
 
+# Thiết kế 1 cột (tìm kiếm nhị phân)
 def design_column(col, sec, conc, steel, steel_w, cover=30, psi=0.7):
     """Tìm phương án ít thép nhất mà đạt, bằng TÌM KIẾM NHỊ PHÂN trên danh sách đã sắp xếp."""
     b, h, L = sec["b"], sec["h"], col["L"]
@@ -176,6 +187,7 @@ def design_column(col, sec, conc, steel, steel_w, cover=30, psi=0.7):
              if c[0] >= As_min and (conc.Rb * (b * h - c[0]) + steel.Rsc * c[0]) / 1e3 >= N_max]
     crit = []
 
+    # Thử phương án thứ i
     def test(i):
         As, d, nb, nh = cands[i]
         layout = {"d": d, "nb": nb, "nh": nh, "tie": tie_for(d, b, h, nb, nh, conc, steel, steel_w, cover)}
@@ -215,12 +227,14 @@ def design_column(col, sec, conc, steel, steel_w, cover=30, psi=0.7):
     return {"layout": best[0], **best[1]}
 
 
+# Bố trí có hợp lệ không
 def _valid(b, h, d, nb, nh, cover=30, min_clear=50, max_spacing=400):
     c = cover + 8 + d / 2
     sb, sh = (b - 2 * c) / (nb - 1), (h - 2 * c) / (nh - 1)
     return min(sb, sh) - d >= min_clear and max(sb, sh) <= max_spacing
 
 
+# Thử 1 phương án
 def _try(col, sec, layout, conc, steel, steel_w, cover, psi):
     """Kiểm tra 1 bố trí; nếu chỉ thiếu khả năng chịu cắt thì giảm bước đai."""
     r = check_column(col, sec, layout, conc, steel, steel_w, cover, psi)
@@ -233,6 +247,7 @@ def _try(col, sec, layout, conc, steel, steel_w, cover, psi):
     return layout, r
 
 
+# Đồng bộ thép giữa các tầng
 def unify_stack(results, project, concrete_of, steel, steel_w, cover=30, psi=0.7):
     """Đồng bộ bố trí thép theo trục cột: các tầng liền nhau cùng tiết diện dùng CHUNG số thanh mỗi cạnh
     (nb x nh) để thép tầng trên thẳng hàng với thép tầng dưới khi nối chồng; mỗi tầng chỉ đổi đường kính.

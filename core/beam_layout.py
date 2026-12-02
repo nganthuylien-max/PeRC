@@ -1,3 +1,4 @@
+# Chọn số thanh, đường kính và xếp thép vào tiết diện dầm.
 """Chọn và xếp thép dọc trong tiết diện dầm."""
 import math
 from .materials import bar_area
@@ -7,6 +8,7 @@ ZONES = ("L", "M", "R")
 CONT_RATIO = {"top": 0.25, "bot": 0.5}    # thép suốt tối thiểu / As lớn nhất của thớ (thớ dưới: >= 50% thép nhịp vào gối, TCVN 5574:2018 10.3.3.5)
 
 
+# 1 lớp xếp được mấy thanh
 def layer_capacity(b, cover, ds, d, face):
     """Số thanh tối đa xếp được trong 1 lớp."""
     clear = max(d, 25 if face == "bot" else 30)
@@ -14,6 +16,7 @@ def layer_capacity(b, cover, ds, d, face):
     return max(2, int((avail + clear) // (d + clear)))
 
 
+# Vị trí thanh lớp 2
 def second_layer_x(xs, n2, b):
     """Vị trí thanh lớp 2: đối xứng qua trục dầm, thẳng hàng với thanh lớp 1 (để đổ bê tông lọt),
     xếp từng cặp từ 2 góc vào trong; lẻ 1 thanh thì đặt giữa."""
@@ -26,6 +29,7 @@ def second_layer_x(xs, n2, b):
     return sorted(out)
 
 
+# Tính tọa độ từng thanh của 1 thớ
 def place_face(b, cover, ds, cont, add, face):
     """Tọa độ từng thanh của 1 thớ. x đo từ mép trái, y đo từ mép thớ.
     cont = (n, d) thép suốt; add = (n, d) thép gia cường hoặc None."""
@@ -58,6 +62,7 @@ def place_face(b, cover, ds, cont, add, face):
             "clear": clear, "fits": n2 <= cap}
 
 
+# Chọn thép ít nhất mà đủ As
 def choose_face(b, cover, ds, L, reqs, face):
     """Chọn (thép suốt, thép gia cường theo vùng) có khối lượng nhỏ nhất. reqs = {vùng: As yêu cầu}."""
     req_max = max(reqs.values())

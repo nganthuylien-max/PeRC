@@ -1,7 +1,9 @@
+# Vẽ mặt cắt dọc dầm.
 """Mặt cắt dọc dầm: thép theo chiều dài, vùng đai, vị trí các mặt cắt ngang."""
 from .model import Drawing
 
 
+# Vẽ mặt cắt dọc dầm
 def beam_elevation(res, sec, det, marks, scale=25, cover=25, axes=None, level=None):
     """axes = (tên trục gối trái, tên trục gối phải, tên trục dầm nằm trên) -> bong bóng trục;
     level = (tên tầng, cao độ mặt dầm m) -> ký hiệu cao độ ở mặt dầm."""
@@ -58,6 +60,7 @@ def beam_elevation(res, sec, det, marks, scale=25, cover=25, axes=None, level=No
     # thép dọc: mỗi nhóm thép 1 "làn" riêng để nhìn tách bạch (thép suốt sát mép, gia cường lùi vào trong);
     # các nhóm không chồng nhau theo chiều dài (gia cường gối trái / gối phải) dùng chung 1 làn
     zones = {f: {bar["key"][2] for bar in det["bars"] if bar["face"] == f and len(bar["key"]) > 2} for f in ("top", "bot")}
+    # Xếp các nhóm thép không chồng nhau
     def track(face, zone):
         if zone is None:
             return 0

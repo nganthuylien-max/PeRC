@@ -1,3 +1,4 @@
+# Xuất bản vẽ ra SVG (xem trước) và DXF (AutoCAD).
 """Xuất Drawing ra SVG (xem trong app / trình duyệt) và DXF AutoCAD 2018 (thư viện ezdxf)."""
 import math
 from html import escape
@@ -9,6 +10,7 @@ from .model import LAYERS
 EXT_LEN = 3.0        # đường gióng kích thước: dài cố định 3 mm giấy phía đối tượng (như bản vẽ mẫu)
 
 
+# Vị trí chữ của kích thước
 def dim_text_pos(e, S):
     """Vị trí chữ của đường kích thước (giữa đoạn, trên đường; hoặc bên kia nếu flip)."""
     (x1, y1), (x2, y2), (bx, by) = e["p1"], e["p2"], e["base"]
@@ -17,6 +19,7 @@ def dim_text_pos(e, S):
     return (bx + 3.0 * S, (y1 + y2) / 2) if e.get("flip") else (bx - 0.6 * S, (y1 + y2) / 2)
 
 
+# Tách kích thước thành nét + chữ cho SVG
 def _expand_dim(e, S):
     """Đường kích thước -> các nét + chữ (SVG không có đối tượng 'dimension')."""
     (x1, y1), (x2, y2), (bx, by) = e["p1"], e["p2"], e["base"]
@@ -40,6 +43,7 @@ def _expand_dim(e, S):
     return out
 
 
+# Xuất SVG
 def to_svg(D, margin=8.0):
     x0, y0, x1, y1 = D.bbox()
     m = margin * D.S
@@ -47,6 +51,7 @@ def to_svg(D, margin=8.0):
     W, H, lw = x1 - x0, y1 - y0, 0.18 * D.S
     P = lambda x, y: (x - x0, y1 - y)                  # SVG có trục y hướng xuống -> lật lại
 
+    # Viết chữ SVG
     def svg_text(x, y, s, h, col, ha, va, rot):
         sx, sy = P(x, y)
         shift = {"bottom": 0, "middle": h / 2, "top": h}[va]
@@ -108,6 +113,7 @@ ALIGN = {("left", "bottom"): "LEFT", ("center", "bottom"): "CENTER", ("right", "
          ("center", "top"): "TOP_CENTER", ("right", "top"): "TOP_RIGHT"}
 
 
+# Xuất DXF cho AutoCAD
 def to_dxf(D, path):
     """Ghi file DXF AutoCAD 2018: layer có màu, đường kích thước THẬT (DIMENSION), chữ tiếng Việt."""
     import ezdxf

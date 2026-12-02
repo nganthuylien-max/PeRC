@@ -1,3 +1,4 @@
+# Khởi động app: bật máy chủ Flask và mở cửa sổ giao diện.
 """Khởi động PeRC: chạy máy chủ Flask cục bộ rồi mở cửa sổ ứng dụng (pywebview).
    python run_app.py
 Không có pywebview thì mở bằng trình duyệt mặc định.
@@ -37,6 +38,7 @@ import time
 from app.server import app
 
 
+# Tìm cổng mạng trống
 def free_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))                 # hệ điều hành cấp một cổng đang trống

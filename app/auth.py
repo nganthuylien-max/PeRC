@@ -1,3 +1,4 @@
+# Đăng nhập Google qua Supabase, giữ đăng nhập, trừ điểm.
 """Đăng nhập Google qua Supabase (luồng PKCE cho ứng dụng desktop), giữ đăng nhập, hạn mức theo ngày.
 
 Luồng đăng nhập:
@@ -39,6 +40,7 @@ STATE_FILE = os.path.join(STATE_DIR, "account.json")      # thông tin hiển th
 
 
 # ----------------------------------------------------------------- lưu refresh token
+# Nạp thư viện keyring
 def _keyring():
     try:
         import keyring
@@ -47,6 +49,7 @@ def _keyring():
         return None
 
 
+# Cất refresh token ('vé' đăng nhập) vào Windows Credential Manager
 def save_refresh(token):
     kr = _keyring()
     if kr:
@@ -61,6 +64,7 @@ def save_refresh(token):
         _write_state({**_read_state(), "rt": token})
 
 
+# Lấy refresh token ra để tự đăng nhập lần sau
 def load_refresh():
     kr = _keyring()
     if kr:
@@ -68,6 +72,7 @@ def load_refresh():
     return _read_state().get("rt")
 
 
+# Đọc file %APPDATA%\PeRC\account.json
 def _read_state():
     try:
         return json.load(open(STATE_FILE, encoding="utf-8"))
@@ -75,16 +80,19 @@ def _read_state():
         return {}
 
 
+# Ghi file account.json
 def _write_state(d):
     os.makedirs(STATE_DIR, exist_ok=True)
     json.dump(d, open(STATE_FILE, "w", encoding="utf-8"), ensure_ascii=False)
 
 
 # ----------------------------------------------------------------- gọi Supabase
+# Lỗi mất mạng
 class NetError(Exception):
     """Không kết nối được máy chủ (mất mạng)."""
 
 
+# Gửi yêu cầu lên Supabase
 def _http(method, path, body=None, token=None):
     url = SUPABASE_URL.rstrip("/") + path
     headers = {"apikey": SUPABASE_KEY, "Content-Type": "application/json"}
@@ -106,7 +114,9 @@ def _http(method, path, body=None, token=None):
         raise NetError(str(e))
 
 
+# Lớp giữ trạng thái đăng nhập của app
 class Session:
+    # Trạng thái ban đầu
     def __init__(self):
         self.lock = threading.Lock()
         self.access = None
@@ -117,11 +127,13 @@ class Session:
         self.error = None
 
     # ------------------------------------------------------------- token
+    # Nhận token mới và cất vé
     def _set_tokens(self, tok):
         self.access = tok["access_token"]
         self.expires = time.time() + tok.get("expires_in", 3600) - 60
         save_refresh(tok["refresh_token"])
 
+    # Đảm bảo có access token còn hạn
     def _ensure_access(self):
         if self.access and time.time() < self.expires:
             return self.access
@@ -136,6 +148,7 @@ class Session:
         self._set_tokens(tok)
         return self.access
 
+    # Gọi một hàm SQL trên Supabase theo tên
     def rpc(self, name, params=None):
         tok = self._ensure_access()
         if not tok:
@@ -143,6 +156,7 @@ class Session:
         return _http("POST", f"/rest/v1/rpc/{name}", params or {}, tok)
 
     # ------------------------------------------------------------- trạng thái
+    # Hỏi Supabase trạng thái tài khoản
     def refresh_status(self):
         """Hỏi máy chủ trạng thái tài khoản. Mất mạng: dùng bản lưu nếu xác minh < 3 ngày."""
         with self.lock:
@@ -160,6 +174,7 @@ class Session:
                 self.status = None
             return self.public()
 
+    # Trả thông tin tài khoản cho giao diện
     def public(self):
         st = _read_state()
         left = None
@@ -170,6 +185,7 @@ class Session:
                 "error": self.error, "configured": "YOUR-PROJECT" not in SUPABASE_URL, "costs": TASK_COST}
 
     # ------------------------------------------------------------- đăng nhập
+    # Bắt đầu đăng nhập Google (PKCE)
     def start_login(self):
         verifier = secrets.token_urlsafe(64)
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -179,10 +195,13 @@ class Session:
         threading.Thread(target=self._wait_callback, daemon=True).start()
         webbrowser.open(f"{SUPABASE_URL.rstrip('/')}/auth/v1/authorize?{q}")
 
+    # Máy chủ tạm ở cổng 53682 chờ nhận mã đăng nhập
     def _wait_callback(self):
         sess = self
 
+        # Bộ xử lý yêu cầu của máy chủ tạm
         class H(BaseHTTPRequestHandler):
+            # Nhận mã từ trình duyệt, đổi lấy token
             def do_GET(self):
                 qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                 code = (qs.get("code") or [None])[0]
@@ -209,6 +228,7 @@ class Session:
                 sess.pending = None
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
 
+            # Tắt nhật ký mặc định của máy chủ tạm
             def log_message(self, *a):
                 pass
 
@@ -221,12 +241,14 @@ class Session:
         if self.error is None and self.pending is None:
             self.refresh_status()
 
+    # Đăng xuất
     def logout(self):
         save_refresh(None)
         self.access, self.status, self.offline = None, None, False
         _write_state({})
 
     # ------------------------------------------------------------- hạn mức
+    # Trừ điểm trước khi chạy 1 bước
     def consume(self, task):
         """Trừ điểm trước khi chạy tác vụ. Trả về (được phép, thông báo)."""
         cost = TASK_COST.get(task, 0)

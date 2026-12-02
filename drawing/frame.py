@@ -1,3 +1,4 @@
+# Khung giấy A3–A0.
 """Khung bản vẽ (khổ giấy A3–A0, không có khung tên), và xếp nhiều khung trong 1 file DXF.
 Mỗi dầm / mỗi cột nằm trong 1 khung riêng, các khung đặt cách xa nhau -> dễ in và dễ tìm."""
 import datetime
@@ -12,6 +13,7 @@ TB_H = 0                          # không vẽ khung tên (theo yêu cầu)
 WARNINGS = []                      # khổ giấy người dùng chọn không đủ chỗ -> ghi lại để báo trong nhật ký
 
 
+# Đặt bản vẽ vào khung giấy A3–A0
 def framed(D, title, project_name="", scale_txt=None, sheet_no=None, paper=None):
     """Đặt bản vẽ D vào khung giấy (chỉ khung viền, không khung tên). paper = "A3" | "A2" | "A1" | "A0" | None (tự chọn khổ
     nhỏ nhất vừa nội dung). Khổ đã chọn không đủ chỗ ở tỉ lệ này thì tự nâng khổ và ghi cảnh báo."""
@@ -39,6 +41,7 @@ def framed(D, title, project_name="", scale_txt=None, sheet_no=None, paper=None)
     return F
 
 
+# Xếp nhiều khung thành lưới
 def layout_frames(frames, per_row=3, gap_mm=60):
     """Xếp các khung thành lưới, cách nhau gap_mm (theo tỉ lệ của khung lớn nhất)."""
     if not frames:

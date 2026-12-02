@@ -1,3 +1,4 @@
+# Kết nối ETABS qua COM API.
 """Kết nối tới ETABS đang mở qua COM API (ETABS 18 trở lên)."""
 import csv
 import io
@@ -8,6 +9,7 @@ import comtypes.client
 N_MM_C = 9  # mã đơn vị N, mm, độ C trong ETABS
 
 
+# Liệt kê ETABS đang chạy
 def list_etabs():
     """Liệt kê mọi tiến trình ETABS.exe: [(pid, tiêu đề cửa sổ)].
     ETABS chạy ngầm không có cửa sổ -> tiêu đề là 'N/A'."""
@@ -21,6 +23,7 @@ def list_etabs():
     return found
 
 
+# Bám vào ETABS qua COM API
 def connect():
     """Bám vào ETABS đang có cửa sổ. Trả về (pid, SapModel)."""
     found = list_etabs()

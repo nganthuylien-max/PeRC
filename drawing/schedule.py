@@ -1,3 +1,4 @@
+# Bảng thống kê cốt thép và ghi chú.
 """Bảng thống kê cốt thép và khung ghi chú chung – trình bày như bản vẽ thi công.
 Số liệu lấy từ cùng nguồn với bóc khối lượng (beam_detailing / quantity.takeoff) nên luôn khớp nhau."""
 from core.beam_detailing import unit_weight
@@ -8,12 +9,14 @@ COLS = [("SỐ\nHIỆU", 12), ("HÌNH DẠNG – KÍCH THƯỚC", 62), ("Ø\n(mm
 ROW_H, HEAD_H, TITLE_H = 9.0, 13.0, 11.0
 
 
+# Chữ nhiều dòng trong ô bảng
 def _text_lines(D, x, y, s, h, ha="center"):
     lines = s.split("\n")
     for i, ln in enumerate(lines):
         D.text(x, y + (len(lines) - 1) / 2 * h * 1.5 * D.S - i * h * 1.5 * D.S, ln, h, "TEXT", ha, "middle")
 
 
+# Hình dạng thanh trong bảng
 def _shape(D, cx, cy, w, sh):
     """Vẽ hình dạng thanh trong ô: thanh thẳng có móc 2 đầu, hoặc cốt đai chữ nhật."""
     S = D.S
@@ -38,6 +41,7 @@ def _shape(D, cx, cy, w, sh):
         D.text(cx, cy - rh / 2 - 0.5 * S, f"móc {hk:.0f}", 2.0, "TEXT", "center", "top")
 
 
+# Vẽ bảng thống kê cốt thép
 def steel_table(D, x, y, rows, title="BẢNG THỐNG KÊ CỐT THÉP"):
     """rows = [{"mark", "shape", "d", "length" (mm), "n"}]; góc trên trái tại (x, y). Trả về tổng khối lượng (kg)."""
     S = D.S
@@ -77,6 +81,7 @@ def steel_table(D, x, y, rows, title="BẢNG THỐNG KÊ CỐT THÉP"):
     return total
 
 
+# Khung ghi chú chung
 def notes(D, x, y, lines):
     """Khung GHI CHÚ chung (gạch đầu dòng)."""
     S = D.S
@@ -85,6 +90,7 @@ def notes(D, x, y, lines):
         D.text(x + 2 * S, y - (6 + i * 5) * S, f"•  {ln}", 2.5, "TEXT", "left", "top")
 
 
+# Bảng thép 1 dầm
 def beam_rows(det, marks, b, h, cover=25):
     """Bảng thép 1 dầm từ kết quả triển khai thép (beam_detailing) – khớp với bóc khối lượng."""
     from .sections import _mark
@@ -109,6 +115,7 @@ def beam_rows(det, marks, b, h, cover=25):
     return [agg[k] for k in sorted(agg)]
 
 
+# Ghi chú chung trên bản vẽ
 def general_notes(conc, cover_beam=25, cover_col=30):
     return [f"Bê tông {conc}",
             "Cốt thép dọc CB400-V, cốt đai CB240-T",
